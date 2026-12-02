@@ -374,6 +374,8 @@ Each checkpoint group is recorded once, by its primary, for every checkpoint tha
 | [lfm2.5-vl-450m](fixtures/lfm2.5-vl-450m/sets.toml) | LiquidAI/LFM2.5-VL-450M @ fc6221ca | 1 | 2 | 238494 | 576772 | 278479 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [lfm2.5-vl-450m-extract](fixtures/lfm2.5-vl-450m-extract/sets.toml) | LiquidAI/LFM2.5-VL-450M-Extract @ 7d5a831d | 1 | 2 | 238494 | 576772 | 278479 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [lfm3-1.7b](fixtures/lfm3-1.7b/sets.toml) | LiquidAI/LFM3-1.7B @ 1da06bec | 1 | 2 | 24 | 28 | 0 | hand-written |
+| [lfm3-1.7b-nvfp4](fixtures/lfm3-1.7b-nvfp4/sets.toml) | LiquidAI/LFM3-1.7B-NVFP4 @ cfe4b5ea | 1 | 2 | 24 | 28 | 0 | hand-written |
+| [lfm3-audio-2b](fixtures/lfm3-audio-2b/sets.toml) | LiquidAI/LFM3-Audio-2B @ 2d6c1f99 | 1 | 2 | 24 | 19 | 9 | hand-written |
 | [lfm3-omni-2b](fixtures/lfm3-omni-2b/sets.toml) | LiquidAI/LFM3-Omni-2B @ 21d75123 | 1 | 2 | 24 | 19 | 9 | hand-written |
 | [lfm3-vl-2b](fixtures/lfm3-vl-2b/sets.toml) | LiquidAI/LFM3-VL-2B @ 23387bed | 1 | 2 | 24 | 28 | 0 | hand-written |
 | [lighton-rerank-lw-2b](fixtures/lighton-rerank-lw-2b/sets.toml) | lightonai/LightOn-rerank-LW-2B @ 4629d733 | 2 | 2 | 238478 | 461722 | 349772 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
@@ -904,7 +906,7 @@ Each checkpoint group is recorded once, by its primary, for every checkpoint tha
 | [zwz-7b](fixtures/zwz-7b/sets.toml) | inclusionAI/ZwZ-7B @ 1843c45a | 2 | 2 | 531736 | 328662 | 111768 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [zwz2-27b](fixtures/zwz2-27b/sets.toml) | inclusionAI/ZwZ2-27B @ 6decedf0 | 1 | 2 | 23 | 19 | 10 | hand-written |
 | [zwz2-9b](fixtures/zwz2-9b/sets.toml) | inclusionAI/ZwZ2-9B @ de52e729 | 2 | 2 | 23 | 19 | 10 | hand-written |
-| all | | 1390 | | 361290282 | 267338777 | 108727795 | |
+| all | | 1392 | | 361290330 | 267338824 | 108727804 | |
 
 122 more groups (190 checkpoints) have a manifest and nothing recorded yet.
 

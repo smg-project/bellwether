@@ -1,0 +1,12 @@
+model    = "LiquidAI/LFM3-Audio-2B"
+revision = "2d6c1f99c129b3ef07a8d168bc0ff08e2bdb93f1"
+tier     = 2
+
+[inputs]  # sha256 of each oracle input; a JSON file in bellwether.inputs.NARROWED over its fields only
+"chat_template.jinja"     = "8769fc2ac03684665a009b1908fee359e418329019dd83dbc57152167e448099"
+"config.json"             = "586841d329dc938b8f373a58b4823ddfa79bad58353f328f3baae9f019cf0564"
+"generation_config.json"  = "b8c32d141b74d8171afa59498cbd398c1fb66c5fbd747673b46e64b3d228d3f7"
+"processor_config.json"   = "893ebc93458b84c0c7898c6b8ecbd0589be4e0cfe51eb7761c50c3a497b695aa"
+"special_tokens_map.json" = "7946f864cbfb62a1b041bda937244210a1a87f4a6cab3a48b791131b2cd57f88"
+"tokenizer.json"          = "41927bd314d17d7d7fadb44e10cd0919f7b71528d7741596d8cbd15c6945ec44"
+"tokenizer_config.json"   = "89ecfb695110334b5f7883aeca8e6b9a2e53b71701adf16db8b700c7f857ef16"
