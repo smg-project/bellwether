@@ -1,0 +1,11 @@
+model    = "LiquidAI/LFM3-1.7B-NVFP4"
+revision = "cfe4b5eabe33e828256f760f72c0af600ceff0ad"
+tier     = 2
+
+[inputs]  # sha256 of each oracle input; a JSON file in bellwether.inputs.NARROWED over its fields only
+"chat_template.jinja"     = "306497f109439afcfa248f4ef5800601de24942e2981d632ae63fc5c070ceb12"
+"config.json"             = "04be3cea1a316d33eae474c697de1a4a8e939d123d99c277ef92e2d8b659dd65"
+"generation_config.json"  = "c4d0be81ed1eaa2e530fa45d113753e5e0be4c1f73b6090f632abe3dc2d9b4af"
+"special_tokens_map.json" = "7946f864cbfb62a1b041bda937244210a1a87f4a6cab3a48b791131b2cd57f88"
+"tokenizer.json"          = "7e226e34bface23ccf6e495d157bf77186c1c30a7659880e1a8994db528c3701"
+"tokenizer_config.json"   = "bf028f813efc6137bc07ed045cafe71820df9a5e26a38e39954706ed1e30a457"

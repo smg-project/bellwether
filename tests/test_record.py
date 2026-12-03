@@ -2009,6 +2009,38 @@ def test_roundtrip_rejects_text_whose_ids_lose_it_with_and_without_the_unicode_n
         oracle.render_output({"messages": [user("Hi")]}, {"content": f"Paris {YYA}{SPACE_MARK}"})
 
 
+@pytest.fixture
+def byte_level_llama_model(tiny_model, tmp_path) -> pathlib.Path:
+    """The tiny checkpoint named as transformers' Llama class: the class splits with ``Metaspace`` over the file's
+    byte-level vocabulary, where no piece starts with U+2581, so its own ids lose every space. One special token
+    holds the mark inside its name, as such a checkpoint's do."""
+    directory = tmp_path / "byte-level-llama"
+    shutil.copytree(tiny_model, directory)
+    tokenizer = Tokenizer.from_file(str(directory / "tokenizer.json"))
+    tokenizer.add_special_tokens([f"<|begin{SPACE_MARK}of{SPACE_MARK}text|>"])
+    tokenizer.save(str(directory / "tokenizer.json"))
+    path = directory / "tokenizer_config.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "tokenizer_class": "LlamaTokenizer"}))
+    return directory
+
+
+def test_roundtrip_takes_the_files_ids_where_the_class_cannot_write_a_space(byte_level_llama_model, tiny_model):
+    # The class's ids give the words back run together; the file's, the render half's encoder, give the text.
+    oracle = RoundtripOracle(str(byte_level_llama_model), "local")
+    text = "Paris. The quick brown fox"
+    assert type(oracle.tokenizer).__name__ == "LlamaTokenizer"
+    assert any(SPACE_MARK in piece for piece in oracle.tokenizer.get_vocab())
+    assert oracle.tokenizer.decode(oracle.tokenizer.encode(text, add_special_tokens=False)) != text
+    out = oracle.render_output({"messages": [user("Hi")]}, {"content": text})
+    assert out.output_ids == oracle.renderer.encoder.encode(text, add_special_tokens=False).ids
+    assert "".join(out.output_pieces) == text
+    # A text with no space comes back from the class's own ids, which still come first.
+    held = oracle.render_output({"messages": [user("Hi")]}, {"content": "Paris."})
+    assert held.output_ids == oracle.tokenizer.encode("Paris.", add_special_tokens=False)
+    # A class that writes spaces keeps its own pipeline alone.
+    assert RoundtripOracle(str(tiny_model), "local").file_encoder is None
+
+
 def test_roundtrip_encodes_once_for_a_tokenizer_without_unicode_normalization(tiny_model, tmp_path_factory):
     # Spaces written as U+2581 and read back, and no Unicode normalization form: there is nothing to leave out,
     # so a text whose ids lose it is rejected as before, and no copy of the tokenizer encodes it a second time.

@@ -161,7 +161,7 @@ class RenderServer:
 
         vLLM decodes with ``detokenize_incrementally`` over token strings
         (vllm/tokenizers/detokenizer_utils.py:176-269) from an empty window; ``output_pieces`` come from
-        tokenizers' ``DecodeStream``, also started empty (record/roundtrip.py:79-80). Both decode a window of
+        tokenizers' ``DecodeStream``, also started empty (record/roundtrip.py:87-88). Both decode a window of
         recent tokens and emit only what extends it, holding back a trailing replacement character, so for
         Hugging Face fast tokenizers with special tokens kept they should agree. Where they can part:
         transformers and tokenizers do not mean the same tokens by "special" when skipping them, and tokenizers
