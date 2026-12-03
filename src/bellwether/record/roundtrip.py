@@ -74,8 +74,15 @@ must decode back to it. A normalizer that applies a Unicode normalization form c
 before it is split: Qwen3's NFC writes U+09DF, a composition exclusion, as U+09AF U+09BC, so text
 that holds the one code point does not come back (#57). For such a case, and only then, the ids come
 from a copy of the tokenizer whose normalizer leaves out NFC, NFD, NFKC and NFKD, inside a
-``Sequence`` too, and keeps every other step; the text stays as the corpus wrote it. A case whose
-ids do not give back its text either way is reported and not recorded.
+``Sequence`` too, and keeps every other step; the text stays as the corpus wrote it.
+
+A transformers class may split with a pipeline of its own that cannot write the vocabulary of the
+checkpoint's ``tokenizer.json``: ``LlamaTokenizer`` installs a ``Metaspace`` pre-tokenizer whatever
+the file holds, and over a byte-level vocabulary, where no piece starts with U+2581, its ids lose every
+space and line break. On such a checkpoint, and only for a text the class's ids do not give back,
+the ids and the incremental decode are the file's, the encoder the render half records with
+(``file_encoder``). A case whose ids do not give back its text in any of these ways is reported and
+not recorded.
 
 Next to the ids the oracle records the text each token contributes under the tokenizer's incremental
 decode (``DecodeStream``), the pieces a replay feeds with each id: a token that does not complete a
@@ -93,7 +100,7 @@ from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from tokenizers import Tokenizer, normalizers
+from tokenizers import Tokenizer, normalizers, pre_tokenizers
 from tokenizers.decoders import DecodeStream
 from tokenizers.normalizers import Normalizer
 
@@ -182,12 +189,12 @@ class RoundtripOracle:
                 "the template writes more of the turn after the point where generation stops"
             )
         text = cut.text
-        output_ids, ids_without_unicode_normalization = self.encode_output(text)
-        if getattr(self.tokenizer, "backend_tokenizer", None) is None:  # a vendor's slow tokenizer
+        output_ids, ids_without_unicode_normalization, decoder = self.encode_output(text)
+        if decoder is None:  # a vendor's slow tokenizer
             output_pieces = vendor.incremental_pieces(self.tokenizer, output_ids)
         else:
             stream = DecodeStream(skip_special_tokens=False)
-            output_pieces = [stream.step(self.tokenizer.backend_tokenizer, token) or "" for token in output_ids]
+            output_pieces = [stream.step(decoder, token) or "" for token in output_ids]
         if "".join(output_pieces) != text:
             raise ValueError("the output's tokens do not give back its text under the tokenizer's incremental decode")
         finish_reason = "tool_calls" if message.get("tool_calls") else "stop"
@@ -294,21 +301,44 @@ class RoundtripOracle:
                 f"no stop id in the turn, and the template cannot render the next message: {type(err).__name__}: {err}"
             ) from err
 
-    def encode_output(self, text: str) -> tuple[list[int], bool]:
-        """Ids that decode back to ``text``, and whether they leave out the tokenizer's Unicode normalization.
+    def encode_output(self, text: str) -> tuple[list[int], bool, Tokenizer | None]:
+        """Ids that decode back to ``text``, whether they leave out the tokenizer's Unicode normalization, and the
+        tokenizer whose incremental decode reads them (None for a vendor's slow tokenizer, which has no backend).
 
         The tokenizer's own ids come first, so every case they give back keeps the ids it was recorded with. Only
         when they decode to other text do the ids come from the copy without Unicode normalization, and only if
-        those decode back to the text; otherwise the case is rejected.
+        those decode back to the text. Only when neither gives the text back, on a checkpoint whose class cannot
+        write a space, do the ids come from the checkpoint's ``tokenizer.json`` (``file_encoder``), read back by
+        the file's own decoder; otherwise the case is rejected.
         """
+        backend = getattr(self.tokenizer, "backend_tokenizer", None)
         ids = [int(i) for i in self.tokenizer.encode(text, add_special_tokens=False)]
         if self.tokenizer.decode(ids) == text:
-            return ids, False
+            return ids, False, backend
         if (tokenizer := self.tokenizer_without_unicode_normalization) is not None:
             ids = tokenizer.encode(text, add_special_tokens=False).ids
             if self.tokenizer.decode(ids) == text:
-                return ids, True
+                return ids, True, backend
+        if (encoder := self.file_encoder) is not None:
+            ids = encoder.encode(text, add_special_tokens=False).ids
+            if encoder.decode(ids, skip_special_tokens=False) == text:
+                return ids, False, encoder
         raise ValueError("the output text does not survive a tokenize-detokenize round trip")
+
+    @functools.cached_property
+    def file_encoder(self) -> Tokenizer | None:
+        """The checkpoint's ``tokenizer.json`` as the render half reads it (``HfTemplateOracle.encoder``), for a
+        checkpoint whose transformers class cannot write a space; ``None`` for every other checkpoint.
+
+        ``LlamaTokenizer`` builds its backend with a ``Metaspace`` pre-tokenizer whatever pipeline the file holds.
+        Over a byte-level vocabulary no piece starts with the pre-tokenizer's mark, U+2581, so the class's ids lose
+        every space and line break and no output text that holds one comes back from them. The file's own pipeline
+        writes them, and the render half already encodes such a checkpoint's prompts with it.
+        """
+        backend = getattr(self.tokenizer, "backend_tokenizer", None)
+        if backend is None or not splits_on_a_mark_no_piece_starts_with(backend):
+            return None
+        return self.renderer.encoder
 
     @functools.cached_property
     def tokenizer_without_unicode_normalization(self) -> Tokenizer | None:
@@ -747,6 +777,16 @@ def strings_of(value: object, path: str = "") -> Iterator[tuple[str, str]]:
 
 
 UNICODE_NORMALIZATION = (normalizers.NFC, normalizers.NFD, normalizers.NFKC, normalizers.NFKD)
+
+
+def splits_on_a_mark_no_piece_starts_with(backend: Tokenizer) -> bool:
+    """Whether ``backend`` splits with a ``Metaspace`` pre-tokenizer whose mark, the character it writes each space
+    as at the head of the next word, no piece of the vocabulary starts with: such a pipeline has no id to write a
+    space with. A special token that holds the mark inside its name (``<｜begin▁of▁sentence｜>``) writes none."""
+    pre_tokenizer = backend.pre_tokenizer
+    if not isinstance(pre_tokenizer, pre_tokenizers.Metaspace):
+        return False
+    return not any(piece.startswith(pre_tokenizer.replacement) for piece in backend.get_vocab())
 
 
 def applies_unicode_normalization(normalizer: Normalizer | None) -> bool:
