@@ -92,6 +92,21 @@ leaves out NFC, NFD, NFKC and NFKD and keeps every other step. The run prints ho
 set took that path (#57); `sets.toml` does not record it. A case whose ids do not give back its text
 either way is reported and not recorded.
 
+## Recording tokenize and detokenize fixtures
+
+```bash
+uv run bellwether record --model mistralai/Mistral-Large-4-1T-A52B --kind tokenize --oracle reference
+uv run bellwether record --model mistralai/Mistral-Large-4-1T-A52B --kind detokenize --oracle reference
+```
+
+Both kinds read the tokenizer the render oracle encodes a prompt with: the checkpoint's `tokenizer.json` through
+`tokenizers` where the render oracle reads it, else the transformers class it loads (`src/bellwether/record/tokens.py`).
+A case's request gives a `text` and its flags. A tokenize line records the ids of the text, with the tokenizer's special
+tokens added or not (`add_special_tokens`, true when left out), and the vocabulary piece of each id. A detokenize line
+records those ids as `output_ids`, the text of a whole decode and the text each id adds under an incremental decode
+(`DecodeStream`), with special tokens skipped or kept (`skip_special_tokens`, true when left out). Only the reference
+oracle records them: a checkpoint whose tokenizer is the vendor's own class is not recorded by these kinds.
+
 ## Recording with the vendor's code
 
 ```bash

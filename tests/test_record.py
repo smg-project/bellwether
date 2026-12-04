@@ -2228,7 +2228,7 @@ def test_record_other_kinds_and_oracles_are_not_implemented(tmp_path, tiny_model
         "--kind",
         "tokenize",
         "--oracle",
-        "reference",
+        "vendor",
         "--fixtures",
         str(tmp_path),
     ]
@@ -3855,3 +3855,57 @@ def test_renamed_renames_the_id_with_the_call_only_when_the_id_is_the_forms():
     assert renamed(message, 0, vendor.KIMI_CALL_ID)["tool_calls"][0]["id"] == "functions.bellwether_marker:0"
     assert renamed(message, 1, vendor.KIMI_CALL_ID)["tool_calls"][1]["id"] == "call_7"
     assert renamed(message, 0)["tool_calls"][0]["id"] == "functions.get_weather:0"
+
+
+def test_record_tokenize_writes_the_ids_and_vocabulary_pieces_of_the_checkpoints_tokenizer_json(tmp_path, tiny_model):
+    text = "The quick brown fox"
+    cases = [{"name": "fox", "request": {"text": text, "add_special_tokens": False}}]
+    status, out_dir = record(tmp_path, tiny_model, ("plain", cases), kind="tokenize")
+    assert status == 0
+    line = read_fixture_file(out_dir / "plain.jsonl")["tiny-chat/tokenize/fox"]
+    validator().validate(line)
+    backend = Tokenizer.from_file(str(tiny_model / "tokenizer.json"))
+    ids = backend.encode(text, add_special_tokens=False).ids
+    assert line["request"] == cases[0]["request"]
+    assert line["reference"]["source"] == "hf-tokenizer"
+    assert line["reference"]["ids"] == ids
+    assert line["reference"]["pieces"] == [backend.id_to_token(i) for i in ids]
+    assert line["reference"]["provenance"]["oracle"] == "tokenizers:tokenizer.json"
+    assert "[tokenize.plain]" in (tmp_path / "fixtures" / "tiny-chat" / "sets.toml").read_text()
+
+
+def test_record_detokenize_writes_the_whole_and_incremental_decode_with_special_tokens_skipped_or_kept(
+    tmp_path, tiny_model
+):
+    text = "<|im_start|>Paris"
+    cases = [
+        {"name": "skip", "request": {"text": text, "add_special_tokens": False}},
+        {"name": "keep", "request": {"text": text, "add_special_tokens": False, "skip_special_tokens": False}},
+    ]
+    status, out_dir = record(tmp_path, tiny_model, ("plain", cases), kind="detokenize")
+    assert status == 0
+    lines = read_fixture_file(out_dir / "plain.jsonl")
+    start = Tokenizer.from_file(str(tiny_model / "tokenizer.json")).token_to_id("<|im_start|>")
+    skip, keep = lines["tiny-chat/detokenize/skip"], lines["tiny-chat/detokenize/keep"]
+    for line in (skip, keep):
+        validator().validate(line)
+        assert line["output_ids"][0] == start
+        assert len(line["reference"]["pieces"]) == len(line["output_ids"])
+        assert "".join(line["reference"]["pieces"]) == line["reference"]["text"]
+    assert skip["reference"]["text"] == "Paris" and skip["reference"]["pieces"][0] == ""
+    assert keep["reference"]["text"] == text
+
+
+def test_record_tokens_kinds_refuse_a_case_without_text_or_with_a_flag_they_do_not_take(tmp_path, tiny_model, capsys):
+    cases = [
+        {"name": "no-text", "request": {"add_special_tokens": False}},
+        {"name": "unknown-flag", "request": {"text": "Paris", "skip_special_tokens": True}},
+        {"name": "not-a-flag", "request": {"text": "Paris", "add_special_tokens": "no"}},
+    ]
+    status, out_dir = record(tmp_path, tiny_model, ("plain", cases), kind="tokenize")
+    assert status == 1
+    err = capsys.readouterr().err
+    assert "not recorded tiny-chat/tokenize/no-text: ValueError: a tokenize case's request needs `text`" in err
+    assert "not recorded tiny-chat/tokenize/unknown-flag" in err and "not skip_special_tokens" in err
+    assert "not recorded tiny-chat/tokenize/not-a-flag" in err and "must be true or false" in err
+    assert not (out_dir / "plain.jsonl").exists()

@@ -2,8 +2,9 @@
 
 The reference oracles for ``render`` (the checkpoint's template) and ``parse`` (the round trip through that template)
 are implemented, and with ``--oracle vendor`` the same two through the vendor's own tokenizer class, which runs only
-inside the sandbox ``bellwether sandbox-record`` starts (``vendor``). Engine oracles and the other kinds exit with
-status 2 until their milestone lands, so a script never mistakes a missing oracle for a recorded one.
+inside the sandbox ``bellwether sandbox-record`` starts (``vendor``). ``tokenize`` and ``detokenize`` are recorded by
+the reference oracle alone, through the tokenizer the render oracle encodes a prompt with (``tokens``). Engine oracles
+exit with status 2 until their milestone lands, so a script never mistakes a missing oracle for a recorded one.
 
 ``record`` checks the manifest before it reads the corpus. A checkpoint group is recorded once, by its primary: the
 manifest of any other member makes ``record`` name the primary to record instead and exit 1. The checkpoint's oracle
@@ -32,16 +33,20 @@ from .reference import SOURCE as RENDER_SOURCE
 from .reference import HfTemplateOracle
 from .roundtrip import SOURCE as PARSE_SOURCE
 from .roundtrip import RoundtripOracle, calls_with_ids, with_arguments_as_parsers_return_them
+from .tokens import SOURCE as TOKENS_SOURCE
+from .tokens import TokensOracle
 
 NOT_IMPLEMENTED = 2
+TOKENS_KINDS = ("tokenize", "detokenize")
 
 
 def run(args: argparse.Namespace) -> int:
-    if args.oracle not in ("reference", "vendor") or args.kind not in ("render", "parse"):
+    tokens = args.kind in TOKENS_KINDS
+    if args.oracle not in (("reference",) if tokens else ("reference", "vendor")):
         print(
             f"bellwether record: kind={args.kind} oracle={args.oracle} is not implemented yet "
-            "(render and parse with the reference oracle landed in M2 and M4; engine oracles and the other "
-            "kinds follow).",
+            "(render and parse with the reference oracle landed in M2 and M4, tokenize and detokenize with it "
+            "since; engine oracles follow).",
             file=sys.stderr,
         )
         return NOT_IMPLEMENTED
@@ -72,7 +77,9 @@ def run(args: argparse.Namespace) -> int:
     vendor_code = args.oracle == "vendor"
     try:
         oracle = (
-            HfTemplateOracle(manifest.model, manifest.revision, vendor_code)
+            TokensOracle(manifest.model, manifest.revision)
+            if tokens
+            else HfTemplateOracle(manifest.model, manifest.revision, vendor_code)
             if args.kind == "render"
             else RoundtripOracle(manifest.model, manifest.revision, vendor_code)
         )
@@ -192,12 +199,30 @@ def _short(digest: str | None) -> str:
     return digest[:12] if digest else "none"
 
 
-def _record(kind: str, oracle: HfTemplateOracle | RoundtripOracle, case: Case, provenance: dict) -> tuple[dict, bool]:
+def _record(
+    kind: str, oracle: HfTemplateOracle | RoundtripOracle | TokensOracle, case: Case, provenance: dict
+) -> tuple[dict, bool]:
     """The fields of one fixture line below id, kind and model, for the case's kind.
 
     Also whether the line's output ids leave out the tokenizer's Unicode normalization
-    (``RoundtripOracle.encode_output``); a render line has no output ids.
+    (``RoundtripOracle.encode_output``); a render line has no output ids, and a detokenize line's are the ids its
+    tokenizer gives the case's text.
     """
+    if kind == "tokenize":
+        assert isinstance(oracle, TokensOracle)
+        tokenized = oracle.tokenize(case.request)
+        reference = {"source": TOKENS_SOURCE, "ids": tokenized.ids, "pieces": tokenized.pieces}
+        return {"request": case.request, "reference": {**reference, "provenance": provenance}}, False
+    if kind == "detokenize":
+        assert isinstance(oracle, TokensOracle)
+        decoded = oracle.detokenize(case.request)
+        reference = {"source": TOKENS_SOURCE, "text": decoded.text, "pieces": decoded.pieces}
+        line = {
+            "request": case.request,
+            "output_ids": decoded.ids,
+            "reference": {**reference, "provenance": provenance},
+        }
+        return line, False
     if kind == "render":
         assert isinstance(oracle, HfTemplateOracle)
         rendered = oracle.render(case.request)
