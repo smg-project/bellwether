@@ -7,6 +7,15 @@ plain_sha256 = "e209c2a3e41c727917cbd1119a60b9056929f68e25fa038558a955e0e132e3d0
 generate_stop_ids = [1, 106, 50]
 generate_stop_ids_from = "generation_config.json"
 
+[parse.native]
+form = "plain"
+cases = 3
+rejected = 0
+plain_bytes = 11568
+plain_sha256 = "a3a8c677cb701f70fd021b9db0107a522969cb9fd18db142fd6b5013839e6856"
+generate_stop_ids = [1, 106, 50]
+generate_stop_ids_from = "generation_config.json"
+
 [parse.turns]
 form = "plain"
 cases = 12
@@ -22,3 +31,10 @@ cases = 24
 rejected = 0
 plain_bytes = 42092
 plain_sha256 = "750dd1bc6b5cd33d1f5840335701ccb3207d020aa3a62c6e1637a9171db749a6"
+
+[render.native]
+form = "plain"
+cases = 8
+rejected = 0
+plain_bytes = 17481
+plain_sha256 = "863239f8165020f9bc8943d5ae395b97810b897911f3833cf063258e72d27a49"
