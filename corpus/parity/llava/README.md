@@ -23,6 +23,8 @@ revision is the commit its `main` named when the file was read.
 | `images.jsonl` | the class list of the inputs: byte-equal to that of `../lfm3-vl-2b`, whose `gen_inputs.py` makes the files |
 | `record_llava.py` | the recorder (`python -I record_llava.py --inputs <dir> --lists <dir> --preprocessor-config <file> ...`) |
 | the three rows files | per picture: its size, the sha256 of its RGB bytes, the shape of `pixel_values`, `image_sizes` where the class gives them, and the sha256 of the float32 output and of its float16 and bfloat16 roundings |
+| `edge/images.jsonl` | the class list of five edge pictures, byte-equal to that of `../lfm3-vl-2b/edge`, whose `gen_edge_inputs.py` makes the files |
+| `edge/<checkpoint>-transformers-<release>-images.jsonl` | the rows of those pictures for each of the three checkpoints (the recorder run with `--lists edge`), as above |
 
 The digests are of the output's bytes in little-endian order, in the order of its shape.
 
