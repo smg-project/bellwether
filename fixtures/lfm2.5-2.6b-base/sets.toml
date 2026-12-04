@@ -1330,6 +1330,15 @@ plain_sha256 = "5c3c026b706889171095e488fdc3d6ef7ebbc641404678cb3a79f078e67dbef5
 generate_stop_ids = [124900]
 generate_stop_ids_from = "generation_config.json"
 
+[parse.turns]
+form = "plain"
+cases = 8
+rejected = 4
+plain_bytes = 26527
+plain_sha256 = "3621ede30de4711323ddd77e11a406cd53485b6175cb657ec9706122bad3f91c"
+generate_stop_ids = [124900]
+generate_stop_ids_from = "generation_config.json"
+
 [render.bfcl-irrelevance]
 form = "zstd"
 cases = 240
