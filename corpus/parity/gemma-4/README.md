@@ -4,6 +4,7 @@ What the Hugging Face image processor of the family computes for 40 images and 2
 target size, the soft token count, the output and position shapes, and FNV-1a digests of the output as float32 and
 bfloat16 and of the positions. And what the audio section of `google/gemma-4-26B-A4B-it`'s `processor_config.json`,
 read at revision `4d7ae4984b7db7de8f8457170b3f1a419ee76d52`, computes for six clips made from integers.
+The 18 synthetic images are also recorded at the soft-token budgets 140, 560 and 1120.
 
 ## Files
 
@@ -11,6 +12,7 @@ read at revision `4d7ae4984b7db7de8f8457170b3f1a419ee76d52`, computes for six cl
 |---|---|---|
 | `gemma4_preprocess_fingerprints.json` | 40 image cases and 2 video cases under the processor settings the file carries (`processor`) | `generate_gemma4_preprocess_fingerprints.py`; reference `transformers/models/gemma4/image_processing_gemma4.py` (torchvision backend), sha256 5d280d5448b1c219183a27e95b6aa7178b350275772d07881c91c65f13fa815e; transformers 5.17.0, torch 2.13.0+cu130, numpy 2.2.6 |
 | `transformers-5.17.0-audio.jsonl` | per clip: its sample count and digest, the shape and the sha256 of the float32 features and of their float16 and bfloat16 roundings, and the shape and true count of the feature mask | `record_gemma4_audio.py`; reference: the library's `Gemma4AudioFeatureExtractor`, given the values of the `feature_extractor` section of the configuration file above (sha256 32bdf45d2ad4cc29a0822ddd157a182de76644f0419a6228d151495256e9813c); transformers 5.17.0, torch 2.13.0+cpu, numpy 2.2.6 |
+| `transformers-5.17.0-image-budgets.jsonl` | the 18 synthetic image cases of `gemma4_preprocess_fingerprints.json` at the soft-token budgets 140, 560 and 1120, which that file leaves out, in its own case form | `record_gemma4_budgets.py`, which runs the generator above at those budgets; transformers 5.17.0, torch 2.13.0+cpu, numpy 2.2.6 |
 
 ## The audio rows
 
@@ -31,3 +33,11 @@ The digests are of the output's bytes in little-endian order, in the order of it
 
 What the rows leave out: batches (each clip is handed alone, so the padding of a batch to its longest clip is not
 recorded) and the prompt (the number of audio tokens a model reads per clip is not recorded).
+
+## The other budgets
+
+The class accepts the soft-token budgets 70, 140, 280, 560 and 1120, and `gemma4_preprocess_fingerprints.json` records
+every image case at 280 and 70. `record_gemma4_budgets.py` loads the generator beside it and records its synthetic
+cases at 140, 560 and 1120 with the generator's own seeded images, processor settings, case names and digests; the
+first line of the rows file names the budgets, the generator's sha256 and the library pins. The file cases are left
+out: the generator reads their images from the gateway repository's layout.
