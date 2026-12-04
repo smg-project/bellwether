@@ -21,10 +21,15 @@ every key of the section that is not passed, and the library pins.
 | `record_kimi_k25.py` | the recorder of the rows (`python -I record_kimi_k25.py --inputs <dir> --lists <dir> --preprocessor-config <file> ...`) |
 | `transformers-<release>-images.jsonl` | per picture: its size, the sha256 of its RGB bytes, the grid (`t, h, w`), the output shape, and the sha256 of the float32 output and of its float16 and bfloat16 roundings |
 | `transformers-<release>-videos.jsonl` | per clip: the frame size and count, the grid, the shape, the chunk count and the three digests; `refused` with the class's own message where it takes no such clip |
+| `edge/images.jsonl`, `edge/videos.jsonl` | the class list of four of the five edge pictures of `../lfm3-vl-2b/edge`, whose `gen_edge_inputs.py` makes the files (the 4097 x 4096 picture is held back, see below), and an empty clip list (the recorder reads one) |
+| `edge/transformers-<release>-images.jsonl` | the rows of those pictures (the recorder run with `--lists edge`), as above |
 
 ## What these rows leave out
 
 * The checkpoint's own processor classes: a difference between them and the library classes given the same values
   would not show here.
+* The 4097 x 4096 edge picture: at that size the checkpoint's own processor (Pillow's bicubic resize) and the library
+  class (its torchvision resize) part by up to two levels on a fraction of the resized bytes; its row is held back
+  until that difference is settled.
 * Frame sampling: a clip is handed as its frames with `do_sample_frames=False`, at the section's `sample_fps`, so the
   rows say nothing of which frames are picked from a file, nor of decoding one.
