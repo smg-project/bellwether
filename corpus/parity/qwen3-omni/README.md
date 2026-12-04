@@ -1,4 +1,4 @@
-# Qwen3-Omni image keys: the library class's outputs over seeded pixels
+# Qwen3-Omni image and audio keys: the library classes' outputs over seeded inputs
 
 What the image keys of `Qwen/Qwen3-Omni-30B-A3B-Thinking`'s `preprocessor_config.json` compute for six seeded
 pictures, so that a consumer can check its image preprocessing for the checkpoint's own configuration against a
@@ -21,6 +21,23 @@ standard deviation of 0.5 on every channel.
 | `images.jsonl` | the class list of the inputs: byte-equal to that of `../lfm3-vl-2b`, whose `gen_inputs.py` makes the files |
 | `record_qwen3_omni_images.py` | the recorder (`python -I record_qwen3_omni_images.py --inputs <dir> --lists <dir> --preprocessor-config <file> ...`) |
 | `transformers-<release>-images.jsonl` | per picture: its size, the sha256 of its RGB bytes, the grid (`t, h, w`), the output shape, and the sha256 of the float32 output and of its float16 and bfloat16 roundings |
+| `record_qwen3_omni_audio.py` | the audio recorder (`python -I -B record_qwen3_omni_audio.py --processor-config <file> --checkpoint <id> --revision <commit> --out <file>`); it makes its clips itself |
+| `transformers-<release>-audio.jsonl` | per clip: its sample count, the recipe of its samples and the sha256 of their float32 bytes, the feature shape, the sha256 of the float32 features and of their float16 and bfloat16 roundings, the true count of the mask and the audio token count |
+
+## The audio rows
+
+The same file names `WhisperFeatureExtractor`, which the library itself defines, for its audio keys. The reference
+is that class loaded by its own `from_dict` over the file's values, the way the processor loads it, called on one
+clip at a time in `Qwen3OmniMoeProcessor`'s audio call form (padding to the longest, no truncation, the mask
+returned); the token count is the processor module's `_get_feat_extract_output_lengths` over the mask, with the
+`n_window` of 50 the processor uses when none is given. The first line of the rows file names the call, the values
+the class derives and the values the file states.
+
+The clips sit at the edges those keys name: one chunk of `2 x n_window` (100) frames (1 s), one sample and one hop
+past it, 30 s and one sample past it (the `n_samples` the class derives from its default `chunk_length` of 30, as
+the file states none), and 300 s and one sample past it (the `n_samples` of 4800000 the file states). Neither bound
+cuts a clip in this call form: a clip of `n` samples reads `n // 160` frames, all of them true in the mask (1 s and
+one sample: 100 frames, 13 tokens; one hop past 1 s: 101 frames, 14 tokens; 300 s: 30000 frames, 3900 tokens).
 
 ## Reading the numbers
 
@@ -33,4 +50,4 @@ inside the pixel budget: a 37x29 picture is lifted to 64x64 (`[1, 4, 4]`), and a
 ## What these rows leave out
 
 * Clips: the file holds no video section.
-* Audio: the feature extractor the same file configures is not recorded here.
+* Audio: clips at other sample rates (every clip is made at 16 kHz) and batches of more than one clip.
