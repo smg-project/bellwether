@@ -133,7 +133,7 @@ Each checkpoint group is recorded once, by its primary, for every checkpoint tha
 | [eagle2-2b](fixtures/eagle2-2b/sets.toml) | nvidia/Eagle2-2B @ 3ab0a536 | 2 | 3 | 531736 | 576772 | 7 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [egm-4b-sft](fixtures/egm-4b-sft/sets.toml) | nvidia/EGM-4B-SFT @ 60cfbf34 | 2 | 2 | 531736 | 554276 | 6573 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [egm-8b](fixtures/egm-8b/sets.toml) | nvidia/EGM-8B @ f5bc2e9d | 2 | 2 | 531736 | 554276 | 6573 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
-| [ergo](fixtures/ergo/sets.toml) | Amazon-FMR/Ergo @ 368c8664 | 1 | 2 | 29 | 32 | 0 | hand-written |
+| [ergo](fixtures/ergo/sets.toml) | Amazon-FMR/Ergo @ 368c8664 | 1 | 2 | 388424 | 488181 | 0 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, tau2 |
 | [ernie-4.5-0.3b-pt](fixtures/ernie-4.5-0.3b-pt/sets.toml) | baidu/ERNIE-4.5-0.3B-PT @ b565cf6c | 2 | 3 | 531736 | 0 | 0 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, swebench, swehero, tau2 |
 | [ernie-4.5-21b-a3b-pt](fixtures/ernie-4.5-21b-a3b-pt/sets.toml) | baidu/ERNIE-4.5-21B-A3B-PT @ 87db9548 | 4 | 3 | 531736 | 0 | 0 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, swebench, swehero, tau2 |
 | [ernie-4.5-21b-a3b-thinking](fixtures/ernie-4.5-21b-a3b-thinking/sets.toml) | baidu/ERNIE-4.5-21B-A3B-Thinking @ 4341bb42 | 1 | 3 | 531736 | 0 | 0 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, swebench, swehero, tau2 |
@@ -906,7 +906,7 @@ Each checkpoint group is recorded once, by its primary, for every checkpoint tha
 | [zwz-7b](fixtures/zwz-7b/sets.toml) | inclusionAI/ZwZ-7B @ 1843c45a | 2 | 2 | 531736 | 328662 | 111768 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [zwz2-27b](fixtures/zwz2-27b/sets.toml) | inclusionAI/ZwZ2-27B @ 6decedf0 | 1 | 2 | 23 | 19 | 10 | hand-written |
 | [zwz2-9b](fixtures/zwz2-9b/sets.toml) | inclusionAI/ZwZ2-9B @ de52e729 | 2 | 2 | 23 | 19 | 10 | hand-written |
-| all | | 1392 | | 361678867 | 267827076 | 108727779 | |
+| all | | 1392 | | 362067262 | 268315225 | 108727779 | |
 
 122 more groups (190 checkpoints) have a manifest and nothing recorded yet.
 
