@@ -281,7 +281,7 @@ Each checkpoint group is recorded once, by its primary, for every checkpoint tha
 | [if-critic-14b](fixtures/if-critic-14b/sets.toml) | thu-coai/IF-CRITIC-14B @ 091e3cd5 | 3 | 2 | 531736 | 576772 | 7 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [infllm-v2-short-dense-base](fixtures/infllm-v2-short-dense-base/sets.toml) | openbmb/InfLLM-V2-Short-Dense-Base @ aba491d0 | 2 | 2 | 531736 | 328660 | 111770 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [inkling](fixtures/inkling/sets.toml) | thinkingmachines/Inkling @ 828496ee | 2 | 3 | 238489 | 589676 | 278477 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
-| [inkling-2-small](fixtures/inkling-2-small/sets.toml) | thinkingmachines/Inkling-2-Small @ 8361e7a3 | 2 | 2 | 35 | 31 | 0 | hand-written |
+| [inkling-2-small](fixtures/inkling-2-small/sets.toml) | thinkingmachines/Inkling-2-Small @ 8361e7a3 | 2 | 2 | 388430 | 488180 | 0 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, tau2 |
 | [intent-aware-lfqa-llama3-8b-intent-explicit](fixtures/intent-aware-lfqa-llama3-8b-intent-explicit/sets.toml) | allenai/intent-aware-lfqa-llama3-8b-intent-explicit @ fdf98cd4 | 4 | 2 | 531736 | 328662 | 111768 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [intent-aware-lfqa-qwen3-4b-intent-explicit](fixtures/intent-aware-lfqa-qwen3-4b-intent-explicit/sets.toml) | allenai/intent-aware-lfqa-qwen3-4b-intent-explicit @ 07bd65c9 | 8 | 2 | 531736 | 328662 | 111768 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [intern-decision-0.8b](fixtures/intern-decision-0.8b/sets.toml) | internlm/Intern-Decision-0.8B @ 85a0cc5a | 2 | 2 | 238478 | 461722 | 349772 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
@@ -906,7 +906,7 @@ Each checkpoint group is recorded once, by its primary, for every checkpoint tha
 | [zwz-7b](fixtures/zwz-7b/sets.toml) | inclusionAI/ZwZ-7B @ 1843c45a | 2 | 2 | 531736 | 328662 | 111768 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [zwz2-27b](fixtures/zwz2-27b/sets.toml) | inclusionAI/ZwZ2-27B @ 6decedf0 | 1 | 2 | 23 | 19 | 10 | hand-written |
 | [zwz2-9b](fixtures/zwz2-9b/sets.toml) | inclusionAI/ZwZ2-9B @ de52e729 | 2 | 2 | 23 | 19 | 10 | hand-written |
-| all | | 1392 | | 361290464 | 267338923 | 108727779 | |
+| all | | 1392 | | 361678859 | 267827072 | 108727779 | |
 
 122 more groups (190 checkpoints) have a manifest and nothing recorded yet.
 
