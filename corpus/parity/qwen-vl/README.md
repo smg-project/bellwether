@@ -12,6 +12,8 @@ one image, the sampled frames and the grid of a clip, and the video prompt.
 | `qwen_preprocess_fingerprints.json` | 4 image cases and 1 video case: the grid, the shape and the FNV-1a digest of the patch bytes | `generate_qwen_preprocess_fingerprints.py`; pillow 12.3.0, torch 2.13.0+cu130, torchvision 0.28.0+cu130, transformers 5.17.0 |
 | `qwen3_vl_video.json` | one 8-frame clip through `Qwen3VLVideoProcessor`: the sampled frames, the grid, the output shape and the token count | `generate_qwen3_vl_video_golden.py`; transformers 5.17.0, torch 2.13.0+cu130, torchvision 0.28.0+cu130 |
 | `qwen3_vl_video_prompt.json` | 12 cases of the video prompt: the frames picked at 2 fps between 4 and 768 frames, the grid, the timestamps and the placeholder text | transformers 5.17.0; the file names no generator, `generate_qwen3_vl_video_prompt_golden.py` is the one that writes it |
+| `edge/images.jsonl` | the class list of five edge pictures, byte-equal to that of `../lfm3-vl-2b/edge`, whose `gen_edge_inputs.py` makes the files | `../lfm3-vl-2b/gen_edge_inputs.py` |
+| `edge/<checkpoint>-transformers-5.17.0-images.jsonl` | per edge picture: the grid, the shape and the sha256 of the float32 pixel values and of their float16 and bfloat16 roundings, or the class's refusal; one file for each of `Qwen/Qwen2-VL-2B-Instruct`, `Qwen/Qwen2.5-VL-3B-Instruct` and `Qwen/Qwen3-VL-4B-Instruct`, whose `preprocessor_config.json` the first row pins by revision and sha256 | `record_qwen_vl_images.py` (run with `--lists edge`); the class each config names, built with its values; transformers 5.17.0, torch 2.13.0+cpu |
 
 The clip `qwen3_vl_video.json` names (`tests/fixtures/videos/testsrc_128x96_8fps_1s.mp4`) is an input of smg's tests
 and stays there.
