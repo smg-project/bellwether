@@ -21,6 +21,8 @@ standard deviation of 0.5 on every channel.
 | `images.jsonl` | the class list of the inputs: byte-equal to that of `../lfm3-vl-2b`, whose `gen_inputs.py` makes the files |
 | `record_qwen3_omni_images.py` | the recorder (`python -I record_qwen3_omni_images.py --inputs <dir> --lists <dir> --preprocessor-config <file> ...`) |
 | `transformers-<release>-images.jsonl` | per picture: its size, the sha256 of its RGB bytes, the grid (`t, h, w`), the output shape, and the sha256 of the float32 output and of its float16 and bfloat16 roundings |
+| `edge/images.jsonl` | the class list of five edge pictures: byte-equal to that of `../lfm3-vl-2b/edge`, whose `gen_edge_inputs.py` makes the files |
+| `edge/transformers-<release>-images.jsonl` | the rows of those pictures (the recorder run with `--lists edge`), as above; `refused` with the class's own message where it takes no such picture |
 | `record_qwen3_omni_audio.py` | the audio recorder (`python -I -B record_qwen3_omni_audio.py --processor-config <file> --checkpoint <id> --revision <commit> --out <file>`); it makes its clips itself |
 | `transformers-<release>-audio.jsonl` | per clip: its sample count, the recipe of its samples and the sha256 of their float32 bytes, the feature shape, the sha256 of the float32 features and of their float16 and bfloat16 roundings, the true count of the mask and the audio token count |
 

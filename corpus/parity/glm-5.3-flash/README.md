@@ -19,6 +19,8 @@ pins.
 | `record_glm53_flash.py` | the recorder of the rows (`python -I record_glm53_flash.py --inputs <dir> --lists <dir> --processor-config <file> ...`) |
 | `transformers-<release>-images.jsonl` | per picture: its size, the sha256 of its RGB bytes, the grid (`t, h, w`), the output shape, and the sha256 of the float32 output and of its float16 and bfloat16 roundings |
 | `transformers-<release>-videos.jsonl` | per clip: the frame size and count, the grid, the shape and the three digests; `refused` with the class's own message where it takes no such clip |
+| `edge/images.jsonl`, `edge/videos.jsonl` | the class list of five edge pictures, byte-equal to that of `../lfm3-vl-2b/edge`, whose `gen_edge_inputs.py` makes the files, and an empty clip list (the recorder reads one) |
+| `edge/transformers-<release>-images.jsonl` | the rows of those pictures (the recorder run with `--lists edge`), as above |
 
 ## Reading the numbers
 
