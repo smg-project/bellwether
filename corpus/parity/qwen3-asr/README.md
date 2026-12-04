@@ -9,6 +9,7 @@ its audio preprocessing and its audio token count for the checkpoint's own confi
 | file | content | source |
 |---|---|---|
 | `transformers-5.17.0-audio.jsonl` | per clip: its sample count and digest, the shape and the sha256 of the float32 features and of their float16 and bfloat16 roundings, the shape and true count of the feature mask, and the audio token count | `record_qwen3_asr_audio.py`; reference: the library's `Qwen3ASRFeatureExtractor` and `Qwen3ASRProcessor`; transformers 5.17.0, torch 2.13.0+cpu, numpy 2.2.6 |
+| `edge/transformers-5.17.0-audio.jsonl` | the rows of nine edge clips (the recorder run with `--edge`): one sample, 159, 160, 400, 7,999 (the section's `min_length` less one) and 15,840 and 16,160 samples, a second of silence (a row with no seed) and a second clipped at the int16 extremes; as above | `record_qwen3_asr_audio.py --edge` |
 
 ## The rows
 

@@ -25,6 +25,7 @@ standard deviation of 0.5 on every channel.
 | `edge/transformers-<release>-images.jsonl` | the rows of those pictures (the recorder run with `--lists edge`), as above; `refused` with the class's own message where it takes no such picture |
 | `record_qwen3_omni_audio.py` | the audio recorder (`python -I -B record_qwen3_omni_audio.py --processor-config <file> --checkpoint <id> --revision <commit> --out <file>`); it makes its clips itself |
 | `transformers-<release>-audio.jsonl` | per clip: its sample count, the recipe of its samples and the sha256 of their float32 bytes, the feature shape, the sha256 of the float32 features and of their float16 and bfloat16 roundings, the true count of the mask and the audio token count |
+| `edge/transformers-<release>-audio.jsonl` | the rows of eight edge clips (the audio recorder run with `--edge`): one sample, 159, 160, 400, 7,999 and 15,840 samples, a second of silence (a row with no seed) and a second clipped at the int16 extremes, as above; `refused` with the class's own message where it takes no such clip (the three shortest: its reflection padding of 200 samples) |
 
 ## The audio rows
 
