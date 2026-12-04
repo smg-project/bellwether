@@ -21,6 +21,9 @@ file, the two sections as they were passed and the library pins.
 | `record.py` | the recorder of the rows (`python -I record.py --inputs <dir> --processor-config <file> ...`) |
 | `transformers-<release>-images.jsonl` | per picture: its size, the sha256 of its RGB bytes, the grid (`t, h, w`), the output shape, and the sha256 of the float32 output and of its float16 and bfloat16 roundings |
 | `transformers-<release>-videos.jsonl` | per clip: the frame size and count, the grid, the shape and the three digests; `refused` with the class's own message where it takes no such clip |
+| `gen_edge_inputs.py` | the seeded generator of five edge pictures (`python -I gen_edge_inputs.py --out <dir> --lists edge`): one pixel, 1 x 250, 250 x 1, 199 x 1 and 4097 x 4096 (width x height), made by the recipes of `gen_inputs.py` |
+| `edge/images.jsonl`, `edge/videos.jsonl` | the class list of those pictures and an empty clip list: `record.py` reads its lists beside itself, so a copy of it in `edge/` records them |
+| `edge/transformers-<release>-images.jsonl` | the rows of those pictures, as above; `refused` with the class's own message where it takes no such picture |
 
 The inputs are not stored here: the generator is deterministic, and the class lists carry every file's sha256, so
 a regenerated input is checked before the numbers are used. Nothing is decoded: the bytes are the pixels.
