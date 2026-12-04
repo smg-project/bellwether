@@ -12,7 +12,12 @@ congruential sequence (s = 1664525 * s + 1013904223 mod 2**32, seeded per clip) 
 triangle wave of the clip's period and amplitude is added, the sum is clamped to int16, and a sample is that int16
 divided by 32768 as float32. Each row names the sha256 of the clip's float32 bytes.
 
+With --edge the clips are the edge clips in place of the standing ones: one sample, a hop less one sample and one
+hop, one window, the section's min_length less one sample, a second less a hop and a second and a hop, a second of
+silence (a row with no seed: every sample is zero) and a second clipped at the int16 extremes.
+
     python -I -B record_qwen3_asr_audio.py --processor-config <file> --checkpoint <id> --revision <commit> --out <file>
+        [--edge]
 """
 
 import argparse
@@ -37,12 +42,27 @@ CLIPS = (
     ("clip_31s", 496000, 8, 333, 7000),
 )
 
+# the edge clips (--edge), in the same form; a clip with no seed is silence
+EDGE_CLIPS = (
+    ("edge_1_sample", 1, 21, 40, 8000),
+    ("edge_159", 159, 22, 73, 12000),
+    ("edge_160", 160, 23, 160, 4000),
+    ("edge_400", 400, 24, 29, 16000),
+    ("edge_7999", 7999, 25, 250, 10000),
+    ("edge_15840", 15840, 26, 97, 6000),
+    ("edge_16160", 16160, 27, 50, 9000),
+    ("edge_silence_1s", 16000, None, None, 0),
+    ("edge_clipped_1s", 16000, 28, 64, 200000),
+)
+
 # what the class derives from other values of the section; each is checked, never passed
 DERIVED = ("n_samples", "nb_max_frames")
 NOT_A_VALUE = ("feature_extractor_type",)
 
 
-def clip(samples: int, seed: int, period: int, amplitude: int) -> np.ndarray:
+def clip(samples: int, seed: int | None, period: int | None, amplitude: int) -> np.ndarray:
+    if seed is None:
+        return np.zeros(samples, dtype=np.float32)
     out = np.empty(samples, dtype=np.int16)
     s = seed
     half = period // 2
@@ -84,6 +104,7 @@ def main() -> int:
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--edge", action="store_true", help="the edge clips in place of the standing ones")
     args = parser.parse_args()
     raw = args.processor_config.read_bytes()
     section = json.loads(raw)["feature_extractor"]
@@ -123,7 +144,7 @@ def main() -> int:
             },
         }
     ]
-    for name, samples, seed, period, amplitude in CLIPS:
+    for name, samples, seed, period, amplitude in EDGE_CLIPS if args.edge else CLIPS:
         wave = clip(samples, seed, period, amplitude)
         row = {
             "name": name,
