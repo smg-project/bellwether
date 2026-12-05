@@ -14,6 +14,17 @@ one image, the sampled frames and the grid of a clip, and the video prompt.
 | `qwen3_vl_video_prompt.json` | 12 cases of the video prompt: the frames picked at 2 fps between 4 and 768 frames, the grid, the timestamps and the placeholder text | transformers 5.17.0; the file names no generator, `generate_qwen3_vl_video_prompt_golden.py` is the one that writes it |
 | `edge/images.jsonl` | the class list of five edge pictures, byte-equal to that of `../lfm3-vl-2b/edge`, whose `gen_edge_inputs.py` makes the files | `../lfm3-vl-2b/gen_edge_inputs.py` |
 | `edge/<checkpoint>-transformers-5.17.0-images.jsonl` | per edge picture: the grid, the shape and the sha256 of the float32 pixel values and of their float16 and bfloat16 roundings, or the class's refusal; one file for each of `Qwen/Qwen2-VL-2B-Instruct`, `Qwen/Qwen2.5-VL-3B-Instruct` and `Qwen/Qwen3-VL-4B-Instruct`, whose `preprocessor_config.json` the first row pins by revision and sha256 | `record_qwen_vl_images.py` (run with `--lists edge`); the class each config names, built with its values; transformers 5.17.0, torch 2.13.0+cpu |
+| `videos.jsonl` | the class list of eight clips, byte-equal to that of `../lfm3-vl-2b`, whose `gen_inputs.py` makes the files | `../lfm3-vl-2b/gen_inputs.py` |
+| `<checkpoint>-transformers-5.17.0-videos.jsonl` | per clip of `videos.jsonl`, for Qwen2-VL-2B-Instruct and Qwen2.5-VL-3B-Instruct: the grid, the shape and the sha256 of the float32 `pixel_values_videos` and of their float16 and bfloat16 roundings, or the class's refusal | `record_qwen_vl_videos.py`; reference: the library's `Qwen2VLVideoProcessor`, built from the checkpoint's `preprocessor_config.json` (the revision and sha256 of the edge rows); transformers 5.17.0, torch 2.13.0 CPU |
 
 The clip `qwen3_vl_video.json` names (`tests/fixtures/videos/testsrc_128x96_8fps_1s.mp4`) is an input of smg's tests
 and stays there.
+
+## The video rows
+
+The two checkpoints hold no `video_preprocessor_config.json`, so the library builds `Qwen2VLVideoProcessor` from
+their `preprocessor_config.json`; the recorder asks it the same way and hands each clip as its frames with
+`do_sample_frames=False`, so no frame is picked or dropped. transformers 5.17.0 applies no per-frame pixel cap in
+this path and warns that it will in a later release (`cap_pixels_per_frame`); a run with `cap_pixels_per_frame=True`
+gives the same rows for these clips. The rows are recorded with
+`python -I -B record_qwen_vl_videos.py --inputs <dir> --lists . --config-dir <dir> --checkpoint <id> --revision <commit> --out <file>`.
