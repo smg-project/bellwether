@@ -26,6 +26,9 @@ standard deviation of 0.5 on every channel.
 | `record_qwen3_omni_audio.py` | the audio recorder (`python -I -B record_qwen3_omni_audio.py --processor-config <file> --checkpoint <id> --revision <commit> --out <file>`); it makes its clips itself |
 | `transformers-<release>-audio.jsonl` | per clip: its sample count, the recipe of its samples and the sha256 of their float32 bytes, the feature shape, the sha256 of the float32 features and of their float16 and bfloat16 roundings, the true count of the mask and the audio token count |
 | `edge/transformers-<release>-audio.jsonl` | the rows of eight edge clips (the audio recorder run with `--edge`): one sample, 159, 160, 400, 7,999 and 15,840 samples, a second of silence (a row with no seed) and a second clipped at the int16 extremes, as above; `refused` with the class's own message where it takes no such clip (the three shortest: its reflection padding of 200 samples) |
+| `videos.jsonl` | the class list of eight clips: byte-equal to that of `../lfm3-vl-2b`, whose `gen_inputs.py` makes the files |
+| `record_qwen3_omni_videos.py` | the video recorder (`python -I -B record_qwen3_omni_videos.py --inputs <dir> --lists . --config-dir <dir> --checkpoint <id> --revision <commit> --out <file>`) |
+| `transformers-<release>-videos.jsonl` | per clip of `videos.jsonl`: the grid (`t, h, w`), the output shape, and the sha256 of the float32 `pixel_values_videos` and of their float16 and bfloat16 roundings, or the class's refusal |
 
 ## The audio rows
 
@@ -42,6 +45,19 @@ the file states none), and 300 s and one sample past it (the `n_samples` of 4800
 cuts a clip in this call form: a clip of `n` samples reads `n // 160` frames, all of them true in the mask (1 s and
 one sample: 100 frames, 13 tokens; one hop past 1 s: 101 frames, 14 tokens; 300 s: 30000 frames, 3900 tokens).
 
+## The video rows
+
+The checkpoint holds no `video_preprocessor_config.json`, so the library builds `Qwen2VLVideoProcessor` from
+the `preprocessor_config.json` the image rows read (the same revision and sha256). The checkpoint's processor
+hands that class the video arguments of its own defaults, a budget of 128 x 32 x 32 to 768 x 32 x 32 pixels a
+frame (`size`) in place of the file's image budget, less the keys it takes for itself before the call
+(`seconds_per_chunk`, `position_id_per_seconds`, `use_audio_in_video`). The recorder reads those defaults
+from the library's `Qwen3OmniMoeProcessorKwargs`, passes them the same way and hands each clip as its frames
+with `do_sample_frames=False`, so no frame is picked or dropped. transformers 5.17.0 warns that a later
+release applies a per-frame pixel cap in this path (`cap_pixels_per_frame`); the processor passes none, and
+the rows are of that call. The first line of the rows file names the call and the values the class was built
+with.
+
 ## Reading the numbers
 
 A grid of `[t, h, w]` means `t x h x w` patches of 16 px, written as `t x h x w` rows of `3 x 2 x 16 x 16` (1536)
@@ -52,5 +68,5 @@ inside the pixel budget: a 37x29 picture is lifted to 64x64 (`[1, 4, 4]`), and a
 
 ## What these rows leave out
 
-* Clips: the file holds no video section.
+* Clips: frame sampling (each clip is handed as its frames) and batches of more than one clip.
 * Audio: clips at other sample rates (every clip is made at 16 kHz) and batches of more than one clip.
