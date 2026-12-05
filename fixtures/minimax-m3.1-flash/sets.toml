@@ -5,12 +5,948 @@ rejected = 0
 plain_bytes = 8576
 plain_sha256 = "25ea4d9a70e39f000892a9dbb9405fa80614b42e963ada0c4bca861f3ea465de"
 
+[parse.bfcl-live-multiple]
+form = "zstd"
+cases = 948
+rejected = 102
+plain_bytes = 10603881
+plain_sha256 = "d5e22bdb412ac85c919ada668d0b9ecab934bbf0b118c7149841d31a4bfd871c"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.bfcl-live-parallel]
+form = "zstd"
+cases = 16
+rejected = 0
+plain_bytes = 126166
+plain_sha256 = "63370400d77383ddb3b98f6d488938fe05454fe99724f98af35b3e4ce06d224e"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.bfcl-live-parallel-multiple]
+form = "zstd"
+cases = 22
+rejected = 2
+plain_bytes = 270535
+plain_sha256 = "0c19d3c78775074f97e3dcbdf42310af055497312baddea76f6709c719cdaf99"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.bfcl-live-simple]
+form = "zstd"
+cases = 237
+rejected = 19
+plain_bytes = 1328763
+plain_sha256 = "6b646961ab1f96cbcd7af23efc90c94014b388ae3e4f3bb4140614eea90d0bcf"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.bfcl-multi-turn-base]
+form = "zstd"
+cases = 199
+rejected = 0
+plain_bytes = 9923812
+plain_sha256 = "8f12f2bedf676d8cae572086ebc261da7834776e5e0d4d2abc5508aebefffc06"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.bfcl-multi-turn-long-context]
+form = "zstd"
+cases = 6
+rejected = 0
+plain_bytes = 404876
+plain_sha256 = "2e31a5ec4d7edbbb13c5a7fa94aeeb2985ae088183dcefd0ed356348599cfcf4"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.bfcl-multi-turn-miss-func]
+form = "zstd"
+cases = 105
+rejected = 0
+plain_bytes = 4988492
+plain_sha256 = "e2731dccb6322570c84ac975b06c381a5b086bb1216af9116a5721fe377a5a21"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.bfcl-multi-turn-miss-param]
+form = "zstd"
+cases = 5
+rejected = 0
+plain_bytes = 232213
+plain_sha256 = "f85aaf2f8d676d4136604d2ee9d4b56faf8169bd08a4e420eeb80167f0f69e8e"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.bfcl-multiple]
+form = "zstd"
+cases = 200
+rejected = 0
+plain_bytes = 1398372
+plain_sha256 = "e1a5f2d4adb0c1b2f50c3da3f22e47e47e803202557f064bb3ef0dc56fa03876"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.bfcl-parallel]
+form = "zstd"
+cases = 199
+rejected = 1
+plain_bytes = 1628532
+plain_sha256 = "7b76137739131a1497303e971a856583ce2145310a55510aad037988b1655fc3"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.bfcl-parallel-multiple]
+form = "zstd"
+cases = 200
+rejected = 0
+plain_bytes = 2103144
+plain_sha256 = "f0e2d66f9f97ba5ee2f0839c2d41a6656dfd1edc72b235417e1ce7d5170ad6e8"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.bfcl-simple-java]
+form = "zstd"
+cases = 98
+rejected = 0
+plain_bytes = 545825
+plain_sha256 = "5d51c7984a59f5766d70b5818cfe219fdd09f76d36748796677f1c996e542b9a"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.bfcl-simple-javascript]
+form = "zstd"
+cases = 50
+rejected = 0
+plain_bytes = 283502
+plain_sha256 = "0f6158ab55301402d60ab1a424f325d8cf30536b460a0268ac526a871d5cacb6"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.bfcl-simple-python]
+form = "zstd"
+cases = 399
+rejected = 1
+plain_bytes = 2002578
+plain_sha256 = "94c031fc01d9321f4480a21bbbebff89b568b90f3f99ada6ddfe8f6d0d3484d3"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
 [parse.common]
 form = "plain"
 cases = 16
 rejected = 0
 plain_bytes = 60262
 plain_sha256 = "ac4b846bfe8c519e34f0e0ff34a6ed7f8e33d25dfe931ba49c2eda65c79efbf3"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-00]
+form = "zstd"
+cases = 4871
+rejected = 0
+plain_bytes = 31741931
+plain_sha256 = "2ecff77096226406bfb61d053449279cf51e5f5113dee458dab903955d2de72c"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-01]
+form = "zstd"
+cases = 4758
+rejected = 0
+plain_bytes = 31527751
+plain_sha256 = "8e853011a1e9984bbdfd37e26d4b6c24532c3f1cde2d7d6bb33db7e77df4c9ae"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-02]
+form = "zstd"
+cases = 4677
+rejected = 0
+plain_bytes = 31314166
+plain_sha256 = "24592ab3e08c0ede2d5dd7c2a4a03f49bdce795de66f87909cb7711129361b60"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-03]
+form = "zstd"
+cases = 4643
+rejected = 0
+plain_bytes = 30514854
+plain_sha256 = "762c79ac22f15e2393e01cdabe34447008fef5a2500076ac05c447b544e2d33e"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-04]
+form = "zstd"
+cases = 4582
+rejected = 0
+plain_bytes = 29272551
+plain_sha256 = "5cea5123a028a71da096f0e877f71805689245250472ca74e88d1f39690e9667"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-05]
+form = "zstd"
+cases = 4588
+rejected = 1
+plain_bytes = 30458290
+plain_sha256 = "d9a0897a858ecca61857d8ae553ea4f062926e63faf06fda2377db78a5799fdc"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-06]
+form = "zstd"
+cases = 4589
+rejected = 0
+plain_bytes = 30556888
+plain_sha256 = "dc042669449b51f25989501c85fc72be749d0c2b90ed8cfbdc3bb4832dd9b1aa"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-07]
+form = "zstd"
+cases = 4533
+rejected = 0
+plain_bytes = 29862199
+plain_sha256 = "96fc9adfdeb4f2e167775160360dbea0cb60d4ea60e51edcbf543d0a0dec46b2"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-08]
+form = "zstd"
+cases = 4496
+rejected = 1
+plain_bytes = 29955665
+plain_sha256 = "beef60fc13175e06bfb2a6c5321a94741dae92f8c037f95d6a531ae02747b06d"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-09]
+form = "zstd"
+cases = 4537
+rejected = 0
+plain_bytes = 30217709
+plain_sha256 = "928f9b51ee4584194fad2233854b7886c7cdc3a10129168b087e987707928e79"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-10]
+form = "zstd"
+cases = 4512
+rejected = 1
+plain_bytes = 29088315
+plain_sha256 = "85c194d22c4c21237d4be54600d876f98125931104214656d4a1841082d0f858"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-11]
+form = "zstd"
+cases = 4543
+rejected = 0
+plain_bytes = 31279750
+plain_sha256 = "c83a66900bad4abe87f54b1087078144d87f6ce0760f2a36cfdb6ca90d88a8d1"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-12]
+form = "zstd"
+cases = 4478
+rejected = 0
+plain_bytes = 30006902
+plain_sha256 = "1ad2398b0726b33c0e52745c395a4cff0006fe43e225938c64ca8abb3a7b903f"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-13]
+form = "zstd"
+cases = 4453
+rejected = 0
+plain_bytes = 30320254
+plain_sha256 = "aeb1297ee7d5df4727c40e481e8630f0f636fc5793547a7f37fe58dda58a5992"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-14]
+form = "zstd"
+cases = 4509
+rejected = 0
+plain_bytes = 30401587
+plain_sha256 = "255359396ed9b70caceaa442b6590a0cfa3932b24cf1c7adc5d50f037928a432"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-15]
+form = "zstd"
+cases = 4420
+rejected = 0
+plain_bytes = 29981929
+plain_sha256 = "f247ee8980cc321141a90b361ef87b94f7d366ef7ff686c7e204a92c5bf0dc2b"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-16]
+form = "zstd"
+cases = 4381
+rejected = 0
+plain_bytes = 29731071
+plain_sha256 = "c8bb9aca0afad79a3de5b84ba772beb757b0d6b3d43635c69e262fa37f2e97e4"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-17]
+form = "zstd"
+cases = 4412
+rejected = 1
+plain_bytes = 30174028
+plain_sha256 = "1c145e527ead61200a399f9e0210224684a60e68cf1a8729a36f9773914efbce"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-18]
+form = "zstd"
+cases = 4363
+rejected = 0
+plain_bytes = 29012079
+plain_sha256 = "9427406d6afbc3b1d1724089a604335dbe9b75df7eab23723987147d9914211f"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-19]
+form = "zstd"
+cases = 4412
+rejected = 0
+plain_bytes = 29083371
+plain_sha256 = "d8fce57734041f5eda70e320d42a7411b069ce1047ea980248939608da0099f3"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-20]
+form = "zstd"
+cases = 4391
+rejected = 0
+plain_bytes = 29758616
+plain_sha256 = "dab37492f07b95b9b691d15d481d6844603ebb5cf1ea8b83af70a0e9f5f4cf32"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-21]
+form = "zstd"
+cases = 4375
+rejected = 0
+plain_bytes = 29812342
+plain_sha256 = "7b06c8f4f215d440c7c285bbb15788bf8dd80f66fbe5cb3c21b76b32b05c6f15"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-22]
+form = "zstd"
+cases = 4288
+rejected = 2
+plain_bytes = 28200445
+plain_sha256 = "610470d128b49e3b956e54432d3b5c3e781531be6bd3890739465644cacd2ba1"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-23]
+form = "zstd"
+cases = 4405
+rejected = 1
+plain_bytes = 29910276
+plain_sha256 = "2a2aae22782054cc1295f7428487bedc37ce5c5f0bd0a041dc0275c47b2f8575"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-24]
+form = "zstd"
+cases = 4341
+rejected = 1
+plain_bytes = 29915091
+plain_sha256 = "6f725b07cd4bb745fc1d534abf1cc2848ef1a761d716f31deea4de627398f562"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-25]
+form = "zstd"
+cases = 4371
+rejected = 1
+plain_bytes = 29218187
+plain_sha256 = "43fe5157d70b5cd39b7fa4622e653354f550981ae9810c8189d6781341b09363"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-26]
+form = "zstd"
+cases = 4246
+rejected = 0
+plain_bytes = 27575129
+plain_sha256 = "13e1947850f18f7adc1d447c64655acb3a38bc308c54f4f41530456df05f9255"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-27]
+form = "zstd"
+cases = 4286
+rejected = 0
+plain_bytes = 28939325
+plain_sha256 = "d05da782ff7d04581307fb5644ab9f8eb4af84b71dd53b023716663c5f5afb29"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-28]
+form = "zstd"
+cases = 4284
+rejected = 0
+plain_bytes = 29713146
+plain_sha256 = "fb9d08f119bca67b28582a1facbf85081db87c4173d54577c47d6e652acd92b7"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-29]
+form = "zstd"
+cases = 4282
+rejected = 0
+plain_bytes = 29600818
+plain_sha256 = "79ff05ad78f5696243d21f42cde6d566dc09d7cde8f38dcd829a3498f7039e8e"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-30]
+form = "zstd"
+cases = 4313
+rejected = 0
+plain_bytes = 29470108
+plain_sha256 = "4791208b4ee0ba5ee7bc55f373dc347e3de5ef2c1ce629a9d9fd5cc7df6c92a9"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-31]
+form = "zstd"
+cases = 4281
+rejected = 0
+plain_bytes = 28917544
+plain_sha256 = "845e3f2e31bf1d33923c145a290f02cd1ea0c7a524c33740bbc398fa308f0120"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-32]
+form = "zstd"
+cases = 4269
+rejected = 0
+plain_bytes = 28966551
+plain_sha256 = "fb6c076836c9d45648fe132fa810944326d3cd6042f1bff7c732d8aa2d579b4a"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-33]
+form = "zstd"
+cases = 4145
+rejected = 0
+plain_bytes = 27434113
+plain_sha256 = "0037a0d3c215dee5046c3e7e363ce34e08e5b63bf589b93dd713785ee19b2eb0"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-34]
+form = "zstd"
+cases = 4322
+rejected = 0
+plain_bytes = 28979263
+plain_sha256 = "5c8f80f5c90333c0561b6cb1c27832f7737050d514bd221fb182d3f207caebde"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-35]
+form = "zstd"
+cases = 4286
+rejected = 1
+plain_bytes = 29243807
+plain_sha256 = "8a0b7496e8658c1d63e4fc2b8ff8d1d8a25830effcab08e39ad298eb44b3ef15"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-36]
+form = "zstd"
+cases = 4251
+rejected = 0
+plain_bytes = 29333478
+plain_sha256 = "d607c923459bf3b3429ebe7ae9ac68b2094582864f4f2c6d5265b2e89983fc57"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-37]
+form = "zstd"
+cases = 4263
+rejected = 1
+plain_bytes = 29610308
+plain_sha256 = "7e10d2a5a59b7f2c18e6b6e49171f33d9879fcc9935f621f4d09f71a0b75316d"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-38]
+form = "zstd"
+cases = 4283
+rejected = 0
+plain_bytes = 29887219
+plain_sha256 = "d494c32024a27c7ee1595b4aecb3e60b31364b1be3961cd968441dd1830d066f"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-39]
+form = "zstd"
+cases = 4252
+rejected = 0
+plain_bytes = 29006196
+plain_sha256 = "eebac8e8787f688d86875bbb646a0371ab18322042e2ba8bc732f2bc33de1411"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-40]
+form = "zstd"
+cases = 4162
+rejected = 0
+plain_bytes = 29183118
+plain_sha256 = "78ff02723ae6630646d6ca46352341778b416b897457e71c1fe69a67823fd2bf"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-41]
+form = "zstd"
+cases = 4212
+rejected = 1
+plain_bytes = 27741676
+plain_sha256 = "7869a1e4835b5ef16e80b30a5b25d6e7fb952b2f1e0a0cfd83644c8606973bd9"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-42]
+form = "zstd"
+cases = 4196
+rejected = 0
+plain_bytes = 28296063
+plain_sha256 = "39f60552fd3c750f5615829f17c14169d29e91b064d6afdc68bf6cd2f060e7ab"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-43]
+form = "zstd"
+cases = 4236
+rejected = 1
+plain_bytes = 28085320
+plain_sha256 = "a3bd2f2d47e1f04846b1e62884669160380cef64dc6cac96c0d8ea4cae9357c6"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-44]
+form = "zstd"
+cases = 4279
+rejected = 0
+plain_bytes = 28621323
+plain_sha256 = "a8c189049f791d027bfa1b2a02e629a201ebaf2b7cf0d4b926d70b4d04af9365"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-45]
+form = "zstd"
+cases = 4286
+rejected = 0
+plain_bytes = 29186402
+plain_sha256 = "f62010ab8eca6254899aa3574d7e5bbf996d92bb8abe6f02e1154668df450f34"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-46]
+form = "zstd"
+cases = 4227
+rejected = 0
+plain_bytes = 28312500
+plain_sha256 = "6dabdda3d3d06946c4fae84a61f7bbd98be5879eb83f9ebc5b0fdf3481d3d9de"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-47]
+form = "zstd"
+cases = 4237
+rejected = 0
+plain_bytes = 28593601
+plain_sha256 = "479a31ce26eb09a2670d7ea60eba59e4af14c4dc9b1a195f263e473d7264dccb"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-48]
+form = "zstd"
+cases = 4257
+rejected = 2
+plain_bytes = 29695542
+plain_sha256 = "b3f8d0e8ae2bb2ca51dad948a8fc150ea26a240b7a85616b143d1e972aea0dc5"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-49]
+form = "zstd"
+cases = 4213
+rejected = 0
+plain_bytes = 29257521
+plain_sha256 = "cd1f649ad3edf3ad04d76d27891ba6f8b235ae5e5f776dd40acca65a816730a3"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-50]
+form = "zstd"
+cases = 4260
+rejected = 0
+plain_bytes = 28969282
+plain_sha256 = "6c05f01678c3a4112bce5adb21db20eccd4ea46f3cdf10186419ec35455e833c"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-51]
+form = "zstd"
+cases = 4215
+rejected = 0
+plain_bytes = 28397672
+plain_sha256 = "39ccfdd33e56729eb33cc57782519418a870b3ff9caaba43d88d370728954d5e"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-52]
+form = "zstd"
+cases = 4197
+rejected = 0
+plain_bytes = 28513275
+plain_sha256 = "eea64a92a3ccfc1d5b762e6b253ccdcf3a3b286ca73248fe7785c5fe872f9b99"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-53]
+form = "zstd"
+cases = 4206
+rejected = 2
+plain_bytes = 28655305
+plain_sha256 = "0a3c590fbf25f88feb84411cc8535a0ffa5eab9f2c139ef6d5c4b701630682ee"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-54]
+form = "zstd"
+cases = 4152
+rejected = 0
+plain_bytes = 29437174
+plain_sha256 = "5ac0f86603db1edeee3cc4ca408a855f1024bf537b94162b735d5e1a4a2b74d5"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-55]
+form = "zstd"
+cases = 4180
+rejected = 1
+plain_bytes = 29514266
+plain_sha256 = "3421a30a1c54d8bf66bd92fb599b6a9cd16a993bb68f91b65651bcbbd396bbad"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-56]
+form = "zstd"
+cases = 4282
+rejected = 1
+plain_bytes = 29630993
+plain_sha256 = "d38966974860a25cb34a8494fd15cdc99f021deb3be7d0f683171cf4c59cd96a"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-57]
+form = "zstd"
+cases = 4218
+rejected = 2
+plain_bytes = 28187022
+plain_sha256 = "92b45ff7c7f72b9f02053a4d74b8eea2ca13788b0e74cc75ffdae6d0f905d2b6"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-58]
+form = "zstd"
+cases = 4123
+rejected = 0
+plain_bytes = 28403105
+plain_sha256 = "c8a69668afa613bfe52876a28c07868252bf78f0af79bb80bf8d50d8513a52cd"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-59]
+form = "zstd"
+cases = 4079
+rejected = 0
+plain_bytes = 28670449
+plain_sha256 = "273a79393615cf888d268d92e17ab7d4d37e66a7a0bcf1cfc1b915128eef29ce"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-60]
+form = "zstd"
+cases = 4137
+rejected = 1
+plain_bytes = 29480560
+plain_sha256 = "ce8518c89c8ea9d5d255472f4792cffd24f1869eb5576261d0ca85df4501ff3a"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-61]
+form = "zstd"
+cases = 4204
+rejected = 0
+plain_bytes = 28587877
+plain_sha256 = "f6ce4f44b523f52c62e8df3c257b988325477ac81fd8ef58047ab61e38aa55cb"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-62]
+form = "zstd"
+cases = 4173
+rejected = 0
+plain_bytes = 28190618
+plain_sha256 = "9fec2b0d4c81ceacc21197cfb9170e71f97a086877ae3ba18de22d3cbae1cb86"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-63]
+form = "zstd"
+cases = 4149
+rejected = 0
+plain_bytes = 28711668
+plain_sha256 = "ed2cbcae3ac2b88e795cf8abf1d990bb0570c335d9409a9db84a442fcc8b25ec"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-64]
+form = "zstd"
+cases = 4156
+rejected = 0
+plain_bytes = 27776392
+plain_sha256 = "829acef2cd7db87f2967319d2fc96ac9ae30c4cad0b89631f9bf282a0bf606f9"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-65]
+form = "zstd"
+cases = 4174
+rejected = 2
+plain_bytes = 28799517
+plain_sha256 = "b751cb12005b17620b6a1ecf3bff81416fe513bae52efc04e3157969c6b5cfbf"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-66]
+form = "zstd"
+cases = 4168
+rejected = 1
+plain_bytes = 28060814
+plain_sha256 = "7b73875064d18022eb8d821a17d6acab9be69938857a1bdf950445b1f29abe4c"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-67]
+form = "zstd"
+cases = 4108
+rejected = 0
+plain_bytes = 27581604
+plain_sha256 = "fdf7dd58cd52cd08cb7eddab3503f9e836b870d6a59cd25923be810e5e330de2"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-68]
+form = "zstd"
+cases = 4195
+rejected = 1
+plain_bytes = 29584544
+plain_sha256 = "aa5ab437ed7963c3cad0e3b8d4faeb6a387fb5e3ab161e623c405ec96cef9b48"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-69]
+form = "zstd"
+cases = 4175
+rejected = 0
+plain_bytes = 29403070
+plain_sha256 = "00183fa5add8b25f31ed3bf4ce6fde5f36272208f1d31d560c7f2096c05ccb00"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.glaive-v2-70]
+form = "zstd"
+cases = 3665
+rejected = 2
+plain_bytes = 24860930
+plain_sha256 = "0bfaea56787a6a9a4da4a15bde5905ea953dfeec4ebc1a346d7cd1220a569542"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.gsm8k-test-content]
+form = "zstd"
+cases = 1319
+rejected = 0
+plain_bytes = 6661798
+plain_sha256 = "889e41a3588f796391016ba2703aaa3c3b06b6c629d0fa8a48982f2df6af7deb"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.gsm8k-test-reasoning-content]
+form = "zstd"
+cases = 1319
+rejected = 0
+plain_bytes = 6663859
+plain_sha256 = "76c020593a4a4434487f9941c95bc2473220eed0bedfd3f137374f57e3886e06"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.gsm8k-train-content]
+form = "zstd"
+cases = 7473
+rejected = 0
+plain_bytes = 37135734
+plain_sha256 = "0999730d5dbeba90ce9bd741852a729c9daa2ec82e6f42b126647591b0e30ae9"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.gsm8k-train-reasoning-content]
+form = "zstd"
+cases = 7473
+rejected = 0
+plain_bytes = 37153644
+plain_sha256 = "3c9b490317169cc584d514797b265ab2c891b5545992c06cd69db9f78c080168"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.hermes-func-calling]
+form = "zstd"
+cases = 927
+rejected = 0
+plain_bytes = 16829533
+plain_sha256 = "836dbe37a6f95bf82364a721d09e9c2c34418a6eceba3a346b47c88f015e142d"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.hermes-func-calling-singleturn]
+form = "zstd"
+cases = 1089
+rejected = 11
+plain_bytes = 12320648
+plain_sha256 = "ea8af956be67c20feeca3f444f0cf4d3a7b257f1b9f8007d3a888ce10d71f0af"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.hermes-glaive-func-calling]
+form = "zstd"
+cases = 18743
+rejected = 3
+plain_bytes = 110059613
+plain_sha256 = "d065817563952666625487f12dc951afc77da8226271079630f6ff21d56d3eda"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.mgsm-bn-content]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 528209
+plain_sha256 = "6b9165bfb03eecf5f36d894b731d8184542c93a685834b3758efbd4df622819a"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.mgsm-de-content]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 441165
+plain_sha256 = "af6040e0c5efbdc3883588424c2b4a84cf52357060bbfd76f4bd0758c3b195d0"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.mgsm-en-content]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 432824
+plain_sha256 = "a07d1e9c2498254a38e39eb9fcca4ada0a1ead610081a6224eefe78c6c41041a"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.mgsm-es-content]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 438423
+plain_sha256 = "c3f836574a064ea11c49f8c13ea681d4aa863fc4c732936d3c40204e3a513aa7"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.mgsm-exemplars]
+form = "zstd"
+cases = 88
+rejected = 0
+plain_bytes = 390263
+plain_sha256 = "a60e8ef8fa2b1ca4db388910e3b0418172f6100dbd79d6e48f724b14e46e4acd"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.mgsm-fr-content]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 440666
+plain_sha256 = "8cf6a6645cc0278f7a381b66d94fb463515a18f767ea14a6ade900b9ca3d8c17"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.mgsm-ja-content]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 452568
+plain_sha256 = "6f452ada95f4223996aa95be0ece11c4a9030dc8d48a7eefbe3e662906ef12cf"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.mgsm-ru-content]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 482478
+plain_sha256 = "3a67d3fe1b9dd9cf6f814eb72a90dbc89b2ac8d153951aba8859423f77f140e4"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.mgsm-sw-content]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 438981
+plain_sha256 = "e2b9336d9f7555026a5e326a7ed6d56ef83cb53ae01938f047bfc96bfd0287c0"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.mgsm-te-content]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 548072
+plain_sha256 = "3d3d1b823df7d6623bdaa97d766ab09b680b94f294fa428f61fa931c66a69cf9"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.mgsm-th-content]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 523446
+plain_sha256 = "992f29e1e84148b34b9ea6fa1d340fcd06a590a86ee3a49dc68cd646e3ddc662"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.mgsm-zh-content]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 429363
+plain_sha256 = "e65a66aab5fef1e68b73a8c7953390b5fea65193b3f027a7dfa54dcd40f95120"
 generate_stop_ids = [200020]
 generate_stop_ids_from = "generation_config.json"
 
@@ -23,6 +959,330 @@ plain_sha256 = "539405bc409db030b70d6dc9d09374f6c3f5c268cf931ec4ce3cfaccd5854f76
 generate_stop_ids = [200020]
 generate_stop_ids_from = "generation_config.json"
 
+[parse.shapes-content]
+form = "zstd"
+cases = 1000
+rejected = 0
+plain_bytes = 5936104
+plain_sha256 = "3c0216cee953a2322119ca891f952188897c25938666d1e5111e9c8a0ce19c1a"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.shapes-content-calls]
+form = "zstd"
+cases = 967
+rejected = 33
+plain_bytes = 8489506
+plain_sha256 = "938f3d8ef22cd4778a67f5b3ada55bb56d93dc27a65f98b92fdfb6e17ad904e3"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.shapes-reasoning]
+form = "zstd"
+cases = 1000
+rejected = 0
+plain_bytes = 7137566
+plain_sha256 = "f61d1b4b0aea3320b7c439615234d97454e53c7ebde42554ce32472f02c77b05"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.shapes-reasoning-calls]
+form = "zstd"
+cases = 967
+rejected = 33
+plain_bytes = 9858508
+plain_sha256 = "f2ce3b4bda27f261c5c638e86620223c0f1dfb708e2b6a27358577477cb2ee06"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.shapes-reasoning-content]
+form = "zstd"
+cases = 1000
+rejected = 0
+plain_bytes = 7961744
+plain_sha256 = "f1f4d1d5f3379eb78a0837e107249f8039b45509077157a392c93964ed60ac04"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.shapes-reasoning-content-calls]
+form = "zstd"
+cases = 967
+rejected = 33
+plain_bytes = 10722822
+plain_sha256 = "89becbc1dc010516894f92d4e9fafde05879fac54a07d0be28e6c42161cd711a"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.swebench-test-call]
+form = "zstd"
+cases = 1697
+rejected = 0
+plain_bytes = 61608941
+plain_sha256 = "a33618680ab32dd1249737f7d0cae8f14c6126c85ffc2c7cd5d16ed9d710605b"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.swebench-test-call-copyleft]
+form = "zstd"
+cases = 47
+rejected = 0
+plain_bytes = 1699394
+plain_sha256 = "9e21c507f6d7cb20928f95ece1a15fe6128cf3e7d8912e56752a09f176da235e"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.swebench-test-content]
+form = "zstd"
+cases = 1697
+rejected = 0
+plain_bytes = 59881709
+plain_sha256 = "9c6ee87300aaacc7df9949f2fcbcefac684cc80a7087304a1a6df8cd9c657bb7"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.swebench-test-content-copyleft]
+form = "zstd"
+cases = 47
+rejected = 0
+plain_bytes = 1648787
+plain_sha256 = "45e9b562c6afc6525d4bac0134559c2675bc3b8f8c1653f46281676e4b6132a6"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.swebench-verified-call]
+form = "zstd"
+cases = 482
+rejected = 0
+plain_bytes = 9900991
+plain_sha256 = "5ede775e357c2146d54f29928974040fb90a3de17e346d33bbe4cba9e66c7aa6"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.swebench-verified-call-copyleft]
+form = "zstd"
+cases = 10
+rejected = 0
+plain_bytes = 280349
+plain_sha256 = "25f71f7ec12d0614d442e83e308f8b23e88e52eafdb8b3c28faa68fae979f53a"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.swebench-verified-content]
+form = "zstd"
+cases = 482
+rejected = 0
+plain_bytes = 9440695
+plain_sha256 = "bf8027918286a3fa1761df9e6d59d260bd591b2874fa5fe6e1c535ba2c5f9635"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.swebench-verified-content-copyleft]
+form = "zstd"
+cases = 10
+rejected = 0
+plain_bytes = 270182
+plain_sha256 = "7cafc18df3a3a2ef8d447610f494f9bb576781ed516d9dab392437b51a9b9f78"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-claude-3-7-sonnet-20250219-airline-default]
+form = "zstd"
+cases = 2644
+rejected = 0
+plain_bytes = 114950762
+plain_sha256 = "1796cd113fc0c2b0679452e0a2a367c375e6cf0b6aabbd65e2d95cc1b09568f8"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-claude-3-7-sonnet-20250219-retail-default]
+form = "zstd"
+cases = 6120
+rejected = 0
+plain_bytes = 265487172
+plain_sha256 = "528a5140c8af84f9b551312965fdc13972c95e97f41596078ea6f442fdf90cc5"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-claude-3-7-sonnet-20250219-telecom-default]
+form = "zstd"
+cases = 7544
+rejected = 2
+plain_bytes = 391492346
+plain_sha256 = "24635eddc7e4c643ececaf27911db85c0100939875e53f040f3cfcaffa0dde64"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-gpt-4-1-2025-04-14-airline-default]
+form = "zstd"
+cases = 1938
+rejected = 0
+plain_bytes = 79499907
+plain_sha256 = "7ff45f0b72732923c1bffe93d2349ece727526856008041502965a193a97f915"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-gpt-4-1-2025-04-14-retail-default]
+form = "zstd"
+cases = 5003
+rejected = 0
+plain_bytes = 207462279
+plain_sha256 = "b7c4666e1695b6844675525717857dc5057823a23f97c779c31a02a51d083214"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-gpt-4-1-2025-04-14-telecom-default]
+form = "zstd"
+cases = 7560
+rejected = 0
+plain_bytes = 372920224
+plain_sha256 = "8f7ae5554705b5d50ac4cdc3f3a83a45cdbb0c09d95e42c43dd628afab1b357b"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-gpt-4-1-2025-04-14-telecom-no-user]
+form = "zstd"
+cases = 6966
+rejected = 0
+plain_bytes = 463257198
+plain_sha256 = "e1157ad313f54ef47aaa3c97563a761154c0c706be34ee9e8973c7a915494e0e"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-gpt-4-1-2025-04-14-telecom-op]
+form = "zstd"
+cases = 5629
+rejected = 0
+plain_bytes = 263259847
+plain_sha256 = "0a21607b9e733caaf3fdea06895f4717a328c965757806629b6ded7cb3be59c2"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-gpt-4-1-2025-04-14-telecom-workflow-default]
+form = "zstd"
+cases = 7420
+rejected = 0
+plain_bytes = 347294148
+plain_sha256 = "6e307cb9514bcd8dbc1ff6ed3b8751a6023204626756ed0394168ac86527e784"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-gpt-4-1-2025-04-14-telecom-workflow-no-user]
+form = "zstd"
+cases = 7993
+rejected = 7
+plain_bytes = 519968984
+plain_sha256 = "5cab0be563f7fa706b35d5e2a121c945749724af03be0d3cbf7eb38e10def176"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-gpt-4-1-2025-04-14-telecom-workflow-op]
+form = "zstd"
+cases = 5856
+rejected = 0
+plain_bytes = 264504641
+plain_sha256 = "7a96da0bcdc4cab44c27fa556f3b8487826f9faf105a298514747070abecede2"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-gpt-4-1-mini-2025-04-14-airline-base]
+form = "zstd"
+cases = 2185
+rejected = 0
+plain_bytes = 92956442
+plain_sha256 = "02c9af6f71d0cff84183e86462f23df9a7cc3e9c5900cc8fc5fb6d44a5ad9c25"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-gpt-4-1-mini-2025-04-14-retail-base]
+form = "zstd"
+cases = 5535
+rejected = 0
+plain_bytes = 234208987
+plain_sha256 = "731578b8f85831ae17a188bf8ff67b58ea3ffd0b90a0ad8b1be0ec1f083f5ff4"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-gpt-4-1-mini-2025-04-14-telecom-base]
+form = "zstd"
+cases = 12921
+rejected = 0
+plain_bytes = 747406574
+plain_sha256 = "7d7b7053d9f9c0d64b1791748cfbba3be7b5d04d2e01c017957b3702db5d090c"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-o4-mini-2025-04-16-airline-default]
+form = "zstd"
+cases = 1987
+rejected = 0
+plain_bytes = 77823826
+plain_sha256 = "2424fc29734ffcf17a88670baf0ed4ba1d340e0a9336735a8d687a27714c90e0"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-o4-mini-2025-04-16-retail-default]
+form = "zstd"
+cases = 5928
+rejected = 0
+plain_bytes = 239944201
+plain_sha256 = "3af87aa8d64bb1b6b340a4bc0d28d0299231cf3e6bc2053499e69cf4d1605458"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-o4-mini-2025-04-16-telecom-default]
+form = "zstd"
+cases = 7657
+rejected = 1
+plain_bytes = 368426123
+plain_sha256 = "7681beb0dd959bbb4df17d0bd1c0f1015b9bf4eb7b65c88eed5beb0b5aeb01c1"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-o4-mini-2025-04-16-telecom-no-user]
+form = "zstd"
+cases = 6754
+rejected = 46
+plain_bytes = 445148161
+plain_sha256 = "4b76467ce9b6830ad1dce44f8ca1ec4e993cb341dead94dfbb6e9dc0a53953b2"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-o4-mini-2025-04-16-telecom-op]
+form = "zstd"
+cases = 3635
+rejected = 0
+plain_bytes = 158567740
+plain_sha256 = "f383952f0b950d6eadf648ff5112a08f4ca9c97765e63153dc729ae9a5935363"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-o4-mini-2025-04-16-telecom-workflow-default]
+form = "zstd"
+cases = 5581
+rejected = 0
+plain_bytes = 250030693
+plain_sha256 = "2bdb3715e01807e2de2389349b7c0b1c0ab6747d3904c8caa834c17da46cfec5"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-o4-mini-2025-04-16-telecom-workflow-no-user]
+form = "zstd"
+cases = 7009
+rejected = 35
+plain_bytes = 453281766
+plain_sha256 = "187a71d1ad9258daccc0d372cc8f8eaa2887b8bd245d714e7af7895b4ded24d2"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
+[parse.tau2-o4-mini-2025-04-16-telecom-workflow-op]
+form = "zstd"
+cases = 3477
+rejected = 0
+plain_bytes = 147724894
+plain_sha256 = "6ad0a2dbf6336d6f5fd2693b0fbaddd25e0e58f2b9795a90f345a7099a5d3468"
+generate_stop_ids = [200020]
+generate_stop_ids_from = "generation_config.json"
+
 [parse.turns]
 form = "plain"
 cases = 12
@@ -32,6 +1292,125 @@ plain_sha256 = "6aa62edc56bbe95f76c7677c628cbac75ad910fec4e504b56cb821f287272f31
 generate_stop_ids = [200020]
 generate_stop_ids_from = "generation_config.json"
 
+[render.bfcl-irrelevance]
+form = "zstd"
+cases = 240
+rejected = 0
+plain_bytes = 1553451
+plain_sha256 = "f5280a8751b30d1cc9dfb3ef3914892a6dcbe97d89c295f06611a813e139a0dd"
+
+[render.bfcl-live-irrelevance]
+form = "zstd"
+cases = 878
+rejected = 0
+plain_bytes = 11123738
+plain_sha256 = "38d7faeaa22522da53dbef1a50ca89cf4bfd4135047bc2628c11383c199567fe"
+
+[render.bfcl-live-multiple]
+form = "zstd"
+cases = 1053
+rejected = 0
+plain_bytes = 17916354
+plain_sha256 = "944680815cd28c9496dc39991b6f2656143d4bfdf6e40a350757ef6e4f9b9036"
+
+[render.bfcl-live-parallel]
+form = "zstd"
+cases = 16
+rejected = 0
+plain_bytes = 118329
+plain_sha256 = "a848b3f324e5323276358a9111eb61235a1d94d7038727699657ce3d788152a2"
+
+[render.bfcl-live-parallel-multiple]
+form = "zstd"
+cases = 24
+rejected = 0
+plain_bytes = 383451
+plain_sha256 = "c12e4c333cc25268d14f8f591d785cc24b0bbb9f9988cd3730be1b5427fc982f"
+
+[render.bfcl-live-relevance]
+form = "zstd"
+cases = 16
+rejected = 0
+plain_bytes = 227207
+plain_sha256 = "40bfec9dbd5b18fc85f068b525fe69d04c784e1cb2399ab0f71dcf75b8929c25"
+
+[render.bfcl-live-simple]
+form = "zstd"
+cases = 258
+rejected = 0
+plain_bytes = 1925245
+plain_sha256 = "35fd2585fc15faa7a458d2d2aad148eac8d424858471ee6ddd173986ced6904b"
+
+[render.bfcl-multi-turn-base]
+form = "zstd"
+cases = 199
+rejected = 0
+plain_bytes = 15830686
+plain_sha256 = "b1294fc3e8de0bcbe04ccc79fb58a217cf0a8f930b61c1b7728baf1b8de3a233"
+
+[render.bfcl-multi-turn-long-context]
+form = "zstd"
+cases = 3
+rejected = 0
+plain_bytes = 277280
+plain_sha256 = "cfb709fdd2884c559e6a6ee1dfa7a8d1f2198965e9bbd4c3950042db7c570ded"
+
+[render.bfcl-multi-turn-miss-func]
+form = "zstd"
+cases = 199
+rejected = 0
+plain_bytes = 15124958
+plain_sha256 = "793133a31a34f0c51b34d0d1e9794a013479c47ae6b3022e493957f6acd73e48"
+
+[render.bfcl-multi-turn-miss-param]
+form = "zstd"
+cases = 83
+rejected = 0
+plain_bytes = 6419889
+plain_sha256 = "128a8c619a75b4367ed18de56a5137d917c370f8048dd4391a0b32633864b3da"
+
+[render.bfcl-multiple]
+form = "zstd"
+cases = 200
+rejected = 0
+plain_bytes = 1991700
+plain_sha256 = "267c813927b79a06e6d9c3938a6773c11ae637534f4719675c10364a62f693f3"
+
+[render.bfcl-parallel]
+form = "zstd"
+cases = 200
+rejected = 0
+plain_bytes = 1401276
+plain_sha256 = "f7d62b520a2029919facbff9e4ce7ade1a351e98abd3b2bb84f3877c67bb79da"
+
+[render.bfcl-parallel-multiple]
+form = "zstd"
+cases = 200
+rejected = 0
+plain_bytes = 2064639
+plain_sha256 = "7bdb27f3dcd2725c359068b914f0e482a8b71d93969e7969d81a49121b5f74d4"
+
+[render.bfcl-simple-java]
+form = "zstd"
+cases = 100
+rejected = 0
+plain_bytes = 750063
+plain_sha256 = "d2fcb21f371ee8881b18312f9307701633997fac93b2e503429d2b34c1b3c4a0"
+
+[render.bfcl-simple-javascript]
+form = "zstd"
+cases = 50
+rejected = 0
+plain_bytes = 389624
+plain_sha256 = "091ee077d161864f9998f8738070872b189f8964be9422c80721f2c2b6b6b04f"
+
+[render.bfcl-simple-python]
+form = "zstd"
+cases = 400
+rejected = 0
+plain_bytes = 2615772
+plain_sha256 = "ff241125708c0712016effa7fa757a5b748b4122af5b86f867f69e9be1f2441f"
+
 [render.common]
 form = "plain"
 cases = 24
@@ -39,12 +1418,747 @@ rejected = 0
 plain_bytes = 96449
 plain_sha256 = "3f648c7b236de275fa4ae4aafe7ecc155ebf62a80de8cdc4d605a93042272dfc"
 
+[render.glaive-v2-00]
+form = "zstd"
+cases = 4724
+rejected = 0
+plain_bytes = 35467931
+plain_sha256 = "4e04960ef8cf6010f2bb684e61ba897f8d6a7c39bcd30f550b48cec8948e8406"
+
+[render.glaive-v2-01]
+form = "zstd"
+cases = 4622
+rejected = 0
+plain_bytes = 34992004
+plain_sha256 = "4fcf8de3507a96901d6a475617e5b492b5bcbcc08068a066f3dbbecdaeae278e"
+
+[render.glaive-v2-02]
+form = "zstd"
+cases = 4522
+rejected = 0
+plain_bytes = 34280691
+plain_sha256 = "d583d5779177df5df423df0729c042f258c4dd7f8a0ee5ad9d231d2e9e400aa0"
+
+[render.glaive-v2-03]
+form = "zstd"
+cases = 4439
+rejected = 0
+plain_bytes = 33414265
+plain_sha256 = "639f03572f2f442ff3a609e518dc5242f4b950b174c776b6feb78e8d02bd6f3d"
+
+[render.glaive-v2-04]
+form = "zstd"
+cases = 4387
+rejected = 0
+plain_bytes = 33036028
+plain_sha256 = "d4b5b26723c113a7a3cce090751d6f7017e6823404d329da66358c378a4e9e83"
+
+[render.glaive-v2-05]
+form = "zstd"
+cases = 4392
+rejected = 0
+plain_bytes = 33527409
+plain_sha256 = "bfbba2776152f10be66fd6e832b34a34daaaa8f462ece529e7965ec6f70c5b49"
+
+[render.glaive-v2-06]
+form = "zstd"
+cases = 4384
+rejected = 0
+plain_bytes = 33503172
+plain_sha256 = "a11084b085a66140b71641400b50572644ff49b0c9736f3270e8d0d1862459a7"
+
+[render.glaive-v2-07]
+form = "zstd"
+cases = 4315
+rejected = 0
+plain_bytes = 33036853
+plain_sha256 = "fcc1059177719024b20023aa1a7ea993f142be71c01c0fc921ee87374201908d"
+
+[render.glaive-v2-08]
+form = "zstd"
+cases = 4292
+rejected = 0
+plain_bytes = 32391364
+plain_sha256 = "ac1b8fa9690c827585a836d78c4929010b2acccd0910c75881b2b15525e84cea"
+
+[render.glaive-v2-09]
+form = "zstd"
+cases = 4315
+rejected = 0
+plain_bytes = 32919534
+plain_sha256 = "310cb06880af2963f069b3546fc7bed7a5d7f835691e43f555950abac77ad7e1"
+
+[render.glaive-v2-10]
+form = "zstd"
+cases = 4293
+rejected = 0
+plain_bytes = 32410943
+plain_sha256 = "cf74c8f07fd4a63ed53fc5857bc15a34dda78e4cf609ef12017bff9912d93f34"
+
+[render.glaive-v2-11]
+form = "zstd"
+cases = 4315
+rejected = 0
+plain_bytes = 33020347
+plain_sha256 = "66316b4b1b7c6178f99dffbe48d7a90732e75b9881fc71d60c6921c4061ba9aa"
+
+[render.glaive-v2-12]
+form = "zstd"
+cases = 4210
+rejected = 0
+plain_bytes = 32274562
+plain_sha256 = "b69e2ace07f3fb63e904a34212001b94696abd146e438e839d21e97b6d479417"
+
+[render.glaive-v2-13]
+form = "zstd"
+cases = 4222
+rejected = 0
+plain_bytes = 32262320
+plain_sha256 = "e25fd9f079a79701319463cee19652f6e18d5599c58da648538a2c0dfc001c8e"
+
+[render.glaive-v2-14]
+form = "zstd"
+cases = 4270
+rejected = 0
+plain_bytes = 32660346
+plain_sha256 = "b2f7f802d4c002dae564ac3fc76c20723006fc5afaf23b707bb8daa1102df3b9"
+
+[render.glaive-v2-15]
+form = "zstd"
+cases = 4173
+rejected = 0
+plain_bytes = 31755561
+plain_sha256 = "6771ae39bdb6c1fb56dfc062806bdc97521f259e1497faa1db647ecaa982ce14"
+
+[render.glaive-v2-16]
+form = "zstd"
+cases = 4186
+rejected = 0
+plain_bytes = 31964227
+plain_sha256 = "fdab87bff6a554e18f732beedeb8c61092d5b946625820e2a307e8b5d60c40a2"
+
+[render.glaive-v2-17]
+form = "zstd"
+cases = 4192
+rejected = 0
+plain_bytes = 32111118
+plain_sha256 = "208c04638821ee56996ae136115f39b7f86b18bd5b57b3348f7ab4648f5cab16"
+
+[render.glaive-v2-18]
+form = "zstd"
+cases = 4140
+rejected = 0
+plain_bytes = 31094767
+plain_sha256 = "0ea6f12c89873465782b36b321609580cf19fa1bba6d2d8318d7ca06fd681494"
+
+[render.glaive-v2-19]
+form = "zstd"
+cases = 4144
+rejected = 0
+plain_bytes = 31380187
+plain_sha256 = "2d5f6222101b108bcd2426c92d5974bf297a8e99cedc7fab4442c03ad7ecc0d1"
+
+[render.glaive-v2-20]
+form = "zstd"
+cases = 4134
+rejected = 0
+plain_bytes = 31685008
+plain_sha256 = "148db3447542eba688590fa2bd97d278d07502b2cb818c1a23b395eaf97fce28"
+
+[render.glaive-v2-21]
+form = "zstd"
+cases = 4134
+rejected = 0
+plain_bytes = 31666412
+plain_sha256 = "93fedacf802dba8de224a35637f1cfb5410cb683f62cf9b48c06cdeaacfa0cd4"
+
+[render.glaive-v2-22]
+form = "zstd"
+cases = 4064
+rejected = 0
+plain_bytes = 30701937
+plain_sha256 = "25c6c7b47b802c82162134d9566d0f48ac07ba635b9c0a47c058cd447143eda6"
+
+[render.glaive-v2-23]
+form = "zstd"
+cases = 4177
+rejected = 0
+plain_bytes = 32399592
+plain_sha256 = "7f8ab4a04cea7e63a7aea33254ee94bcf4f9c152e40cf78fd369b3cac9a2e4e8"
+
+[render.glaive-v2-24]
+form = "zstd"
+cases = 4125
+rejected = 0
+plain_bytes = 31982413
+plain_sha256 = "f66a760651e487059dc843d8006a180dd0e4c6d36346ef7d0b4f33e695c27ed2"
+
+[render.glaive-v2-25]
+form = "zstd"
+cases = 4127
+rejected = 0
+plain_bytes = 31444470
+plain_sha256 = "d0e989f849fed1031a37db3a1e03f649ad1949ca2283b6e84d6d2085220c19e6"
+
+[render.glaive-v2-26]
+form = "zstd"
+cases = 4001
+rejected = 0
+plain_bytes = 30395088
+plain_sha256 = "1ef4866b8302dd1a5dd3a9945ba6ee4845e61d13a8e0b5a2aeace6e6478ddfd4"
+
+[render.glaive-v2-27]
+form = "zstd"
+cases = 4046
+rejected = 0
+plain_bytes = 30921882
+plain_sha256 = "93048d6e000df285a566a29124bc512648308c63a8b44e618207ce1da89b51ea"
+
+[render.glaive-v2-28]
+form = "zstd"
+cases = 4057
+rejected = 0
+plain_bytes = 31778098
+plain_sha256 = "a8da3040de5eccfba782714b6422f2644f8f51a0bbdb04badb85985b2a22c7f5"
+
+[render.glaive-v2-29]
+form = "zstd"
+cases = 4035
+rejected = 0
+plain_bytes = 31341967
+plain_sha256 = "5ac61bca2a1c2d2c5ee99de6995712657afc30357ea9b32c05726dc25a50f8c9"
+
+[render.glaive-v2-30]
+form = "zstd"
+cases = 4078
+rejected = 0
+plain_bytes = 31375286
+plain_sha256 = "58e0cc7deb9dbfc63b52dc388c9bfc07ed991bee0e70bd2f00fe5b0cb719f66b"
+
+[render.glaive-v2-31]
+form = "zstd"
+cases = 4027
+rejected = 0
+plain_bytes = 31044711
+plain_sha256 = "53473c9be468151661b49a419ece7f51a5603a2c8b6ae9e578a3aff2d2c25776"
+
+[render.glaive-v2-32]
+form = "zstd"
+cases = 4026
+rejected = 0
+plain_bytes = 30674117
+plain_sha256 = "39cb8b49c6c1723d5a4e5200e47c98e3109633c046e71bd91d16d72ca04deff2"
+
+[render.glaive-v2-33]
+form = "zstd"
+cases = 3906
+rejected = 0
+plain_bytes = 29928192
+plain_sha256 = "11422cba0223811df457df8a4c3a4758f4842547567219454874459085e671c5"
+
+[render.glaive-v2-34]
+form = "zstd"
+cases = 4073
+rejected = 0
+plain_bytes = 31263173
+plain_sha256 = "88eb5fb3b45e3f7e99ef4c684f368d8364cb33dea503f299620f8ff724b2384a"
+
+[render.glaive-v2-35]
+form = "zstd"
+cases = 4047
+rejected = 0
+plain_bytes = 31255719
+plain_sha256 = "c88c5c2f4faccb56f66238976e4489f61da1c35d35d16996c3ad3ff5f091fc9f"
+
+[render.glaive-v2-36]
+form = "zstd"
+cases = 4017
+rejected = 0
+plain_bytes = 31106105
+plain_sha256 = "67b12b124dbab73f3472e5a43a2b095f27ef0a64e7ec9aebe479023c7561fc67"
+
+[render.glaive-v2-37]
+form = "zstd"
+cases = 4055
+rejected = 0
+plain_bytes = 31561025
+plain_sha256 = "f18ce0195639aa0e58b0ccc455b267f709deb91ea3e8b466f2364bf48dd41fe8"
+
+[render.glaive-v2-38]
+form = "zstd"
+cases = 4044
+rejected = 0
+plain_bytes = 31637667
+plain_sha256 = "9fec4ab31b5f474d3b004898b7c8067e040341fd8e0b1068661a7d4d6f35fbda"
+
+[render.glaive-v2-39]
+form = "zstd"
+cases = 3998
+rejected = 0
+plain_bytes = 30910044
+plain_sha256 = "786d21e1890860b24a797f92fdd830e3cf56fd35a7b58a1414f9b0845bd3d4af"
+
+[render.glaive-v2-40]
+form = "zstd"
+cases = 3913
+rejected = 0
+plain_bytes = 30196412
+plain_sha256 = "f97d86751b7b835fac87c85846af0e7867e3411884bd9d0ff2a023557c64bd59"
+
+[render.glaive-v2-41]
+form = "zstd"
+cases = 3960
+rejected = 0
+plain_bytes = 30303283
+plain_sha256 = "c21daca9015d7761b61604eb9ed929fca95678f123742fad65c3410fab4eef82"
+
+[render.glaive-v2-42]
+form = "zstd"
+cases = 3947
+rejected = 0
+plain_bytes = 30221342
+plain_sha256 = "35e372629e1a096c2b83f105684ad9f62bf29b41f82b9850d53a17a6603ddbf6"
+
+[render.glaive-v2-43]
+form = "zstd"
+cases = 3992
+rejected = 0
+plain_bytes = 30713969
+plain_sha256 = "8b4d0790187133ff75d13f40745bdd7dbafacfdcd655fa183e404148afd860f3"
+
+[render.glaive-v2-44]
+form = "zstd"
+cases = 4012
+rejected = 0
+plain_bytes = 30799708
+plain_sha256 = "72681d1109dbdd9c7b28a630bcd7bedb3696d5391b98bca3fa8988afaf08e291"
+
+[render.glaive-v2-45]
+form = "zstd"
+cases = 4037
+rejected = 0
+plain_bytes = 31147474
+plain_sha256 = "93e6c6365150b6475daeeab79e7607837afdea4e5ee3588925a26a12589eb578"
+
+[render.glaive-v2-46]
+form = "zstd"
+cases = 4005
+rejected = 0
+plain_bytes = 30678580
+plain_sha256 = "f66da7d737118880e29e1d174a704bc1e34b48367b91aaaec165d76471924d92"
+
+[render.glaive-v2-47]
+form = "zstd"
+cases = 3991
+rejected = 0
+plain_bytes = 30543548
+plain_sha256 = "4c4104d355851a6ed35baf54ea0e0f5e2ef1a44be4ffa23cc33eb603f3cfc60c"
+
+[render.glaive-v2-48]
+form = "zstd"
+cases = 4020
+rejected = 0
+plain_bytes = 31433677
+plain_sha256 = "3fd6ddb229356fa49dd0aeaa4c56e02b63462e4afec772172b3abb529afd92c4"
+
+[render.glaive-v2-49]
+form = "zstd"
+cases = 3950
+rejected = 0
+plain_bytes = 30770378
+plain_sha256 = "d745a01b8ee4763c346ec066921de0c733623c7cf4d2bcc4f28c43b7ab64d472"
+
+[render.glaive-v2-50]
+form = "zstd"
+cases = 4007
+rejected = 0
+plain_bytes = 30869361
+plain_sha256 = "a93e6047b582e29c21030ebb517f8a27d2a975953df4b78e3292f96e27afe45c"
+
+[render.glaive-v2-51]
+form = "zstd"
+cases = 3940
+rejected = 0
+plain_bytes = 29987997
+plain_sha256 = "a593f3861e23d5f57d3e6a55b8de59796d672b7db45295d4bc0da4a5f1757276"
+
+[render.glaive-v2-52]
+form = "zstd"
+cases = 3935
+rejected = 0
+plain_bytes = 30189237
+plain_sha256 = "ff72aa563b028a7ce4acfab0ee570d1de6e028607b1da389ef3ad65ad24a5531"
+
+[render.glaive-v2-53]
+form = "zstd"
+cases = 3926
+rejected = 0
+plain_bytes = 30416528
+plain_sha256 = "5c56de45dd49adf08ff0f10120f7b739f97c1bc3777712b223ede17b866e7d6b"
+
+[render.glaive-v2-54]
+form = "zstd"
+cases = 3910
+rejected = 0
+plain_bytes = 30183999
+plain_sha256 = "5246ba05290669bdbc8bc3d06322e48638ab7337e87b9d632946d51ca38b4f87"
+
+[render.glaive-v2-55]
+form = "zstd"
+cases = 3934
+rejected = 0
+plain_bytes = 30866287
+plain_sha256 = "9f5075d8101c2d58c2783da14af44e6f84d489731ca491ffcf57b9cafabdb4fa"
+
+[render.glaive-v2-56]
+form = "zstd"
+cases = 4027
+rejected = 0
+plain_bytes = 31492448
+plain_sha256 = "90ddc52434b74ed4a02ee0fdd6e4dbcd9637af861e6ef1ad6776bfe3e5768825"
+
+[render.glaive-v2-57]
+form = "zstd"
+cases = 3975
+rejected = 0
+plain_bytes = 30426043
+plain_sha256 = "4d0c711e29bab424d15b33fecf46af4edf21f9a7ccb570c1489f357a104bbe33"
+
+[render.glaive-v2-58]
+form = "zstd"
+cases = 3853
+rejected = 0
+plain_bytes = 30197286
+plain_sha256 = "c5b59b34d920c151ed1d6fa44cedb3f74bcb21a0df8e83e7bcb7002009abe416"
+
+[render.glaive-v2-59]
+form = "zstd"
+cases = 3848
+rejected = 0
+plain_bytes = 30147922
+plain_sha256 = "5d19d8023035e3b7705e32ee5a842dc26d97c5ba3111564b9108f0efab6a7d32"
+
+[render.glaive-v2-60]
+form = "zstd"
+cases = 3893
+rejected = 0
+plain_bytes = 30468940
+plain_sha256 = "cbc46df1da7074bb7b308351eb886c4edd3e7002581b04c0454c802a7f46176e"
+
+[render.glaive-v2-61]
+form = "zstd"
+cases = 3942
+rejected = 0
+plain_bytes = 30371109
+plain_sha256 = "5f014a81c7fa690992fef7f0c832b957125e447d3480727c90b037b4c825d737"
+
+[render.glaive-v2-62]
+form = "zstd"
+cases = 3927
+rejected = 0
+plain_bytes = 30418401
+plain_sha256 = "7529ef1909505c61d489a7d261b6947319c3b44bcfd335aa64cc06986a84e06a"
+
+[render.glaive-v2-63]
+form = "zstd"
+cases = 3888
+rejected = 0
+plain_bytes = 30214762
+plain_sha256 = "8effc1eddaaddc505a76128915dbf8f32273e767e25c30c89a458bdfe932f980"
+
+[render.glaive-v2-64]
+form = "zstd"
+cases = 3921
+rejected = 0
+plain_bytes = 30149901
+plain_sha256 = "0aa9cb6a0acf73829e56a114cdd971dba1d1624f8f98ea475253812498056c65"
+
+[render.glaive-v2-65]
+form = "zstd"
+cases = 3953
+rejected = 0
+plain_bytes = 30399897
+plain_sha256 = "7e8e02ca53c654f88b1732478cbbc0afb340280ae61633252580a81f2a109a35"
+
+[render.glaive-v2-66]
+form = "zstd"
+cases = 3897
+rejected = 0
+plain_bytes = 30005775
+plain_sha256 = "e6598febb65857e3422068eb05b451837484946ac71959f9d9e52ad688425869"
+
+[render.glaive-v2-67]
+form = "zstd"
+cases = 3863
+rejected = 0
+plain_bytes = 29529297
+plain_sha256 = "d53fcfa6de007a7b69dc4db045ef45232fdb2f67a47cd70f18c410ae6474c211"
+
+[render.glaive-v2-68]
+form = "zstd"
+cases = 3941
+rejected = 0
+plain_bytes = 30598777
+plain_sha256 = "3338b259b8eca6d2adfbee214830f900218ed5da48bfe6c4af040fb8f7e391a9"
+
+[render.glaive-v2-69]
+form = "zstd"
+cases = 3951
+rejected = 0
+plain_bytes = 30594649
+plain_sha256 = "1241b8d52bf86e80ddd0dc59ddee457e058ee05c24034d5cc7dc74073b6d2128"
+
+[render.glaive-v2-70]
+form = "zstd"
+cases = 3428
+rejected = 0
+plain_bytes = 25982748
+plain_sha256 = "70c499aba0ae9a6c132babf9ab8940c87b9fa7985f0cb4127e5f5500b229e081"
+
+[render.gsm8k-test]
+form = "zstd"
+cases = 1319
+rejected = 0
+plain_bytes = 4357429
+plain_sha256 = "e83cc72064c74701d302ccc8ba0917b4c486981f38cbe669dac12a5d0abc201c"
+
+[render.gsm8k-train]
+form = "zstd"
+cases = 7473
+rejected = 0
+plain_bytes = 24567957
+plain_sha256 = "5ff1ddda2de744a9efa629fbe6795355aae0e64fda7adeea17026bc83a06375c"
+
+[render.hermes-func-calling]
+form = "zstd"
+cases = 927
+rejected = 0
+plain_bytes = 17850385
+plain_sha256 = "bd67417f06ab83a3f060b2e2044a8e9f3a45b469c3e7480f75b3795b2caaa2b2"
+
+[render.hermes-func-calling-singleturn]
+form = "zstd"
+cases = 1100
+rejected = 0
+plain_bytes = 13871416
+plain_sha256 = "e9f01bb990d1460766500c68336b6c2e431d32885bc5df272491c9dd07451b02"
+
+[render.hermes-glaive-func-calling]
+form = "zstd"
+cases = 18742
+rejected = 0
+plain_bytes = 157195140
+plain_sha256 = "7ad02524c0ebdcfcacd46035db1d5a69c0200b108cdf17dca7c472225160f6df"
+
+[render.mgsm-bn]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 1212814
+plain_sha256 = "1a3c40ed24559fa22e98294b37f346f10081a6db2108c637caa76f4699cbd17a"
+
+[render.mgsm-de]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 873237
+plain_sha256 = "213c197f501db3531dfdc5caa6a985c928aa36a88bfd2236904d4cf67e036614"
+
+[render.mgsm-es]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 846787
+plain_sha256 = "19de4799eb5cd22b9c8c39c8844c0aafd474ad2fb0aaccad4ac6237efa89b548"
+
+[render.mgsm-fr]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 854693
+plain_sha256 = "f9756520b4b1193519320aac9c9b4da5a82fb9acb66476079c57c3e7a0e86847"
+
+[render.mgsm-ja]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 875252
+plain_sha256 = "dd5865b18702b43a5d689e2b2db3b53e62c9f732c567de9593068e776b06118c"
+
+[render.mgsm-ru]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 978490
+plain_sha256 = "da6698c9fe84e6198bd17ccb6a0b198373414e2ac702f86aa08bdded93113cfe"
+
+[render.mgsm-sw]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 892341
+plain_sha256 = "b21921aaa814a06ff0987f411766a2b61768179631ddd419656160f1773c0119"
+
+[render.mgsm-te]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 1309756
+plain_sha256 = "cbfd89a5e81ff3a967480c320906bfb5aad3cb47f23a8aa43bafa1abae359f3f"
+
+[render.mgsm-th]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 1251688
+plain_sha256 = "51718364bd43c9aa070ec198e787a728cfeb32f918839432442d592e910869a9"
+
+[render.mgsm-zh]
+form = "zstd"
+cases = 250
+rejected = 0
+plain_bytes = 822013
+plain_sha256 = "90fce69de82b92a2df8cae62aa0f5fc1095fbf50195e07d1222c972edefcde79"
+
 [render.native]
 form = "plain"
 cases = 18
 rejected = 3
 plain_bytes = 64026
 plain_sha256 = "baf10044ea46817ac0bab4a57f7ac983a734f41ac2c5190f90bebed37a2377a3"
+
+[render.swebench-test]
+form = "zstd"
+cases = 1697
+rejected = 0
+plain_bytes = 30279262
+plain_sha256 = "fec1283f9959100f552072d6f91c78ef947861916f94e4270340a7986ef05bb0"
+
+[render.swebench-test-copyleft]
+form = "zstd"
+cases = 47
+rejected = 0
+plain_bytes = 981146
+plain_sha256 = "94a38428c0229fb8a610d3438188a3bf7080c22079f82e563a89983dc8335452"
+
+[render.swebench-verified]
+form = "zstd"
+cases = 482
+rejected = 0
+plain_bytes = 7126767
+plain_sha256 = "8c6ecbbade5ae897b691f5c3b7c5cb3e43fed2634ec3fae7f69cb20cea65b248"
+
+[render.swebench-verified-copyleft]
+form = "zstd"
+cases = 10
+rejected = 0
+plain_bytes = 225445
+plain_sha256 = "72cbb9cadcc993b8d3b429c51718492ed038d0945a0ada98eec49e998764b4e4"
+
+[render.tau2-claude-3-7-sonnet-20250219-airline-default]
+form = "zstd"
+cases = 2613
+rejected = 0
+plain_bytes = 248301649
+plain_sha256 = "259bc0987fb693f1fab1698becb80315eaaab9c0869cb9dbba660055d136fef7"
+
+[render.tau2-claude-3-7-sonnet-20250219-retail-default]
+form = "zstd"
+cases = 6070
+rejected = 0
+plain_bytes = 552391762
+plain_sha256 = "d81cf0738c7c36378ba74cbb47e4eb9b56a5734a60f536ad05a8d11e025ced92"
+
+[render.tau2-gpt-4-1-2025-04-14-airline-default]
+form = "zstd"
+cases = 1830
+rejected = 0
+plain_bytes = 163033943
+plain_sha256 = "23fe93fb28df2da7dd9420272cc71ba4881718a4b489f5d5571e6b3f8f584a80"
+
+[render.tau2-gpt-4-1-2025-04-14-retail-default]
+form = "zstd"
+cases = 4819
+rejected = 0
+plain_bytes = 418851141
+plain_sha256 = "84c7d684a8732023f7be8728da7ac05e071d6172be685e57a01d32048df2af9b"
+
+[render.tau2-gpt-4-1-2025-04-14-telecom-default]
+form = "zstd"
+cases = 7272
+rejected = 0
+plain_bytes = 898624466
+plain_sha256 = "e45c3007a8047f29ec0ccc5e7c75a2fd99a9469c9adc7fe97bca0c98424338ae"
+
+[render.tau2-gpt-4-1-2025-04-14-telecom-op]
+form = "zstd"
+cases = 5475
+rejected = 0
+plain_bytes = 640692910
+plain_sha256 = "c5a2b8c73397a28cbff83256841ad482d984a6a9fbc736646cb5ae4c39e5a04f"
+
+[render.tau2-gpt-4-1-2025-04-14-telecom-workflow-default]
+form = "zstd"
+cases = 7183
+rejected = 0
+plain_bytes = 842408757
+plain_sha256 = "2c095f1ed7e12db3bf0635dea499d4e52997459f2c0eb23db299179703931208"
+
+[render.tau2-gpt-4-1-2025-04-14-telecom-workflow-op]
+form = "zstd"
+cases = 5675
+rejected = 0
+plain_bytes = 641602771
+plain_sha256 = "c6dd40babc7a1fad8d23775f2881c7203aa927f041f459f422b2895ed91af8a3"
+
+[render.tau2-gpt-4-1-mini-2025-04-14-airline-base]
+form = "zstd"
+cases = 2071
+rejected = 0
+plain_bytes = 193831700
+plain_sha256 = "e1dd5356691b0e5ad867185c0d30226b43439ddb2c0ca9ba76a880182d97a461"
+
+[render.tau2-gpt-4-1-mini-2025-04-14-retail-base]
+form = "zstd"
+cases = 5332
+rejected = 0
+plain_bytes = 479131181
+plain_sha256 = "e60173c28511b1c797fd6f23893a09ffdc742e704c706a929a8a1b2eb1202869"
+
+[render.tau2-o4-mini-2025-04-16-airline-default]
+form = "zstd"
+cases = 1836
+rejected = 0
+plain_bytes = 157917782
+plain_sha256 = "f863e5409878d0be1c27724eb8dda0f3a4c19819ac066babd9c0f9450ab7b22f"
+
+[render.tau2-o4-mini-2025-04-16-retail-default]
+form = "zstd"
+cases = 5635
+rejected = 0
+plain_bytes = 482163416
+plain_sha256 = "e53a18959659feba276104cb5517b57c70a530fff45b63f9ee87bdb7a2475dc6"
+
+[render.tau2-o4-mini-2025-04-16-telecom-op]
+form = "zstd"
+cases = 3345
+rejected = 0
+plain_bytes = 367315589
+plain_sha256 = "d4aed84cecc49e13f79fbbd765ffff17836f5cb362bce480d8a02cfb83655ece"
+
+[render.tau2-o4-mini-2025-04-16-telecom-workflow-default]
+form = "zstd"
+cases = 5414
+rejected = 0
+plain_bytes = 602943476
+plain_sha256 = "4b5619b2d5f240da3d344ca67166f327b674d6f58109892c3579e88a2356cb2a"
+
+[render.tau2-o4-mini-2025-04-16-telecom-workflow-op]
+form = "zstd"
+cases = 3187
+rejected = 0
+plain_bytes = 339070928
+plain_sha256 = "4bc0e2f481ff7c7deaad0dc06d9e7b8bf6f2d54dbb9ac1351c80b65ed46579ba"
 
 [tokenize.plain]
 form = "plain"
