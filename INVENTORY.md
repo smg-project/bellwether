@@ -273,6 +273,8 @@ Each checkpoint group is recorded once, by its primary, for every checkpoint tha
 | [hy-mt2-7b](fixtures/hy-mt2-7b/sets.toml) | tencent/Hy-MT2-7B @ 9b0eb4e8 | 2 | 2 | 531736 | 328662 | 111768 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [hy3](fixtures/hy3/sets.toml) | tencent/Hy3 @ a960ebc3 | 1 | 2 | 238494 | 569901 | 285350 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [hy3-preview-base](fixtures/hy3-preview-base/sets.toml) | tencent/Hy3-preview-Base @ 54a62bb0 | 1 | 2 | 531736 | 0 | 0 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, swebench, swehero, tau2 |
+| [hy4](fixtures/hy4/sets.toml) | tencent/Hy4 @ d5189e50 | 1 | 2 | 395690 | 487816 | 362 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, tau2 |
+| [hy4-flash](fixtures/hy4-flash/sets.toml) | tencent/Hy4-flash @ 1e3e4005 | 1 | 2 | 395690 | 487816 | 362 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, tau2 |
 | [hy4-preview](fixtures/hy4-preview/sets.toml) | tencent/Hy4-preview @ 705d81ee | 1 | 1 | 238493 | 589310 | 278834 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [hyperclovax-seed-omni-8b](fixtures/hyperclovax-seed-omni-8b/sets.toml) | naver-hyperclovax/HyperCLOVAX-SEED-Omni-8B @ f1240321 | 1 | 2 | 238494 | 582712 | 285403 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [hyperclovax-seed-text-instruct-0.5b](fixtures/hyperclovax-seed-text-instruct-0.5b/sets.toml) | naver-hyperclovax/HyperCLOVAX-SEED-Text-Instruct-0.5B @ 3da5046f | 1 | 3 | 531736 | 0 | 0 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, swebench, swehero, tau2 |
@@ -907,7 +909,7 @@ Each checkpoint group is recorded once, by its primary, for every checkpoint tha
 | [zwz-7b](fixtures/zwz-7b/sets.toml) | inclusionAI/ZwZ-7B @ 1843c45a | 2 | 2 | 531736 | 328662 | 111768 | bfcl, glaive-v2, gsm8k, hand-written, hermes, mgsm, shapes, swebench, swehero, tau2 |
 | [zwz2-27b](fixtures/zwz2-27b/sets.toml) | inclusionAI/ZwZ2-27B @ 6decedf0 | 1 | 2 | 23 | 19 | 10 | hand-written |
 | [zwz2-9b](fixtures/zwz2-9b/sets.toml) | inclusionAI/ZwZ2-9B @ de52e729 | 2 | 2 | 23 | 19 | 10 | hand-written |
-| all | | 1393 | | 363254628 | 269779442 | 108728150 | |
+| all | | 1395 | | 364046008 | 270755074 | 108728874 | |
 
 122 more groups (190 checkpoints) have a manifest and nothing recorded yet.
 
