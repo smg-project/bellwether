@@ -790,6 +790,15 @@ plain_sha256 = "415396326139879645f4f95ffd5214fbf4f49e1f9bb87b12bc03da2c061dc347
 generate_stop_ids = [128001, 128008, 128009]
 generate_stop_ids_from = "config.json"
 
+[parse.native]
+form = "plain"
+cases = 3
+rejected = 0
+plain_bytes = 7915
+plain_sha256 = "6a1a58dd2c9a366eff550fe1a532baaa14fb821e26509d8655c7c499a02245b9"
+generate_stop_ids = [128001, 128008, 128009]
+generate_stop_ids_from = "config.json"
+
 [parse.shapes-content]
 form = "zstd"
 cases = 1000
@@ -1724,6 +1733,13 @@ cases = 250
 rejected = 0
 plain_bytes = 452664
 plain_sha256 = "7ca702384d9bc5ec1908f8548a9762e7773c2ac4712734fccd95cca21822234b"
+
+[render.native]
+form = "plain"
+cases = 8
+rejected = 0
+plain_bytes = 10811
+plain_sha256 = "382a42d5a421092093d87071cb7ebcb274ac73baf08bd41e11456f578509aa46"
 
 [render.swebench-test]
 form = "zstd"
