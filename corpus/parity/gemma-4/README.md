@@ -15,6 +15,8 @@ The 18 synthetic images are also recorded at the soft-token budgets 140, 560 and
 | `transformers-5.17.0-image-budgets.jsonl` | the 18 synthetic image cases of `gemma4_preprocess_fingerprints.json` at the soft-token budgets 140, 560 and 1120, which that file leaves out, in its own case form | `record_gemma4_budgets.py`, which runs the generator above at those budgets; transformers 5.17.0, torch 2.13.0+cpu, numpy 2.2.6 |
 | `edge/images.jsonl` | the class list of five edge pictures, byte-equal to that of `../lfm3-vl-2b/edge`, whose `gen_edge_inputs.py` makes the files | `../lfm3-vl-2b/gen_edge_inputs.py` |
 | `edge/transformers-5.17.0-images.jsonl` | per edge picture: the shape and the sha256 of the float32 pixel values (padded to the budget's patches, as the class pads them) and of their float16 and bfloat16 roundings, the soft-token count, the patch grid the real positions span (width x height) and the sha256 of the position ids | `record_gemma4_images.py` (run with `--lists edge`); `Gemma4ImageProcessor` built with the `image_processor` section of the `processor_config.json` the audio rows pin; transformers 5.17.0, torch 2.13.0+cpu |
+| `videos.jsonl` | the class list of eight clips, byte-equal to that of `../lfm3-vl-2b`, whose `gen_inputs.py` makes the files | `../lfm3-vl-2b/gen_inputs.py` |
+| `transformers-5.17.0-videos.jsonl` | per clip of `videos.jsonl`: the shape and the sha256 of the float32 `pixel_values_videos` (padded to the budget's patches, as the class pads them) and of their float16 and bfloat16 roundings, the soft-token count, the patch grid the real positions span (width x height) and the sha256 of the position ids, or the class's refusal | `record_gemma4_videos.py`; reference: the library's `Gemma4VideoProcessor`, built with the `video_processor` section of the `processor_config.json` the audio rows read (the same revision and sha256); transformers 5.17.0, torch 2.13.0 CPU |
 
 ## The audio rows
 
@@ -35,6 +37,14 @@ The digests are of the output's bytes in little-endian order, in the order of it
 
 What the rows leave out: batches (each clip is handed alone, so the padding of a batch to its longest clip is not
 recorded) and the prompt (the number of audio tokens a model reads per clip is not recorded).
+
+## The video rows
+
+The `video_processor` section names `Gemma4VideoProcessor`, which the library itself defines; the class is
+built with every value of the section but the one that names it. Each clip is handed as its frames with
+`do_sample_frames=False`, so the section's `num_frames` and `do_sample_frames` pick no frame. The rows are
+recorded with `python -I -B record_gemma4_videos.py --inputs <dir> --lists . --processor-config <file>
+--checkpoint <id> --revision <commit> --out <file>`.
 
 ## The other budgets
 
