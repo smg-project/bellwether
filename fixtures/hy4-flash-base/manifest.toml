@@ -1,0 +1,10 @@
+model    = "tencent/Hy4-flash-base"
+revision = "92ea759bac93e6eda1837d474d180b368dcb69a8"
+tier     = 2
+
+[inputs]  # sha256 of each oracle input; a JSON file in bellwether.inputs.NARROWED over its fields only
+"chat_template.jinja"    = "a266823078d1db3d9fd06f72f52260669866576e8764d42bbedf4f199412963e"
+"config.json"            = "b1219225465a709e449ee1dfa93da82043f05f9000d28cc06dc0e55a022911fe"
+"generation_config.json" = "bbc34fc6132d3b7241d63756e95007e54849c3e2757c28061381ae42b4708b25"
+"tokenizer.json"         = "01f6214831b5c1887d537191e65ecc3612ff7de0d53cb14c3a7a3004df61181b"
+"tokenizer_config.json"  = "36c220b3514c2d918bebbbf94117f8eb006308bf31f25b194f7903723491eabc"
