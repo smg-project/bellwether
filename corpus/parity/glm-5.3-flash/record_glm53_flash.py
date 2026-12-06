@@ -6,8 +6,16 @@ checkpoint is run. A picture is handed as a Pillow RGB image; a clip as its fram
 the section's fps, so no frame is picked or dropped. The inputs are the raw RGB files of a seeded generator; each is
 checked against the sha256 its class list names before it is used.
 
+--frame-picks RATE asks the video class's own sample_frames which frames it picks at RATE frames a second from a
+clip of a given length and source rate, told by the metadata alone, its duration the length over the rate as the
+library's own video loaders state it: no clip is read or decoded, so --inputs and --lists are not asked, and the
+frame picks file alone is written. The grid is that of ../qwen-vl: every length up to 64 frames and one hour, at the
+common source rates; a row holds the picks or the class's own refusal.
+
     python -I -B record_glm53_flash.py --inputs <dir> --lists <dir> --processor-config <file> \
         --checkpoint <id> --model-type <type> --revision <commit> --out <dir>
+    python -I -B record_glm53_flash.py --processor-config <file> --checkpoint <id> --model-type <type> \
+        --revision <commit> --out <dir> --frame-picks <rate>
 """
 
 import argparse
@@ -25,6 +33,31 @@ from transformers.models.glm5_next.video_processing_glm5_next import Glm5NextVid
 from transformers.video_utils import VideoMetadata
 
 CLASS_KEYS = ("image_processor_type", "video_processor_type", "auto_map", "processor_class")
+
+# The keys of the video class that decide its picks, in the pins of the picks rows.
+SAMPLING_KEYS = ("fps", "max_frames", "max_duration")
+
+# The grid of the picks rows, that of ../qwen-vl: every clip length up to 64 frames and one hour, at each common
+# source rate (the NTSC rates as 24000/1001, 30000/1001 and 60000/1001).
+PICK_RATES = (
+    1.0,
+    5.0,
+    8.0,
+    10.0,
+    12.0,
+    15.0,
+    24000 / 1001,
+    24.0,
+    25.0,
+    30000 / 1001,
+    30.0,
+    50.0,
+    60000 / 1001,
+    60.0,
+    120.0,
+)
+PICK_LENGTHS = tuple(range(65))
+PICK_SECONDS = 3600
 
 
 def section(config: dict, key: str) -> dict:
@@ -64,16 +97,56 @@ def checked_bytes(inputs: Path, entry: dict) -> bytes:
     return data
 
 
+def frame_picks(processor: Glm5NextVideoProcessor, total: int, fps: float, rate: float) -> dict:
+    row = {"total_frames": total, "source_fps": fps}
+    metadata = VideoMetadata(total_num_frames=total, fps=fps, duration=total / fps)
+    try:
+        indices = processor.sample_frames(metadata=metadata, fps=rate)
+    except Exception as err:  # the class's own refusal is a row of its own
+        return {**row, "refused": f"{type(err).__name__}: {err}"}
+    return {**row, "picks": [int(v) for v in indices.tolist()]}
+
+
+def record_frame_picks(out: Path, pins: dict, video_section: dict, rate: float) -> int:
+    processor = Glm5NextVideoProcessor(**video_section)
+    pins = {key: value for key, value in pins.items() if key != "video_call"}
+    pins["reference"] = (
+        "the frames the library's Glm5NextVideoProcessor.sample_frames picks from a clip's length and rate alone,"
+        " the class built with the checkpoint's video section"
+    )
+    pins["processor"]["built"] = {key: getattr(processor, key, None) for key in SAMPLING_KEYS}
+    pins["sampling_call"] = {"fps": rate, "duration": "total_frames / source_fps"}
+    rows = [pins]
+    for fps in PICK_RATES:
+        for total in (*PICK_LENGTHS, round(PICK_SECONDS * fps)):
+            rows.append(frame_picks(processor, total, fps, rate))
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"transformers-{transformers.__version__}-frame-picks.jsonl"
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    print(f"{path.name}: {len(rows) - 1} rows, {sum('refused' in row for row in rows)} refused")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--inputs", type=Path, required=True)
-    parser.add_argument("--lists", type=Path, required=True)
+    parser.add_argument("--inputs", type=Path)
+    parser.add_argument("--lists", type=Path)
     parser.add_argument("--processor-config", type=Path, required=True)
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--model-type", required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--frame-picks",
+        type=float,
+        metavar="RATE",
+        help="record the frames sample_frames picks at RATE frames a second over the grid, not the inputs",
+    )
     args = parser.parse_args()
+    if args.frame_picks is None:
+        missing = [flag for flag, value in (("--inputs", args.inputs), ("--lists", args.lists)) if value is None]
+        if missing:
+            parser.error("the following arguments are required: " + ", ".join(missing))
     raw = args.processor_config.read_bytes()
     config = json.loads(raw)
     image_section, video_section = section(config, "image_processor"), section(config, "video_processor")
@@ -99,6 +172,8 @@ def main() -> int:
         },
         "video_call": {"do_sample_frames": False, "fps": video_section["fps"]},
     }
+    if args.frame_picks is not None:
+        return record_frame_picks(args.out, pins, video_section, args.frame_picks)
     images = [pins]
     for entry in entries(args.lists / "images.jsonl"):
         data = checked_bytes(args.inputs, entry)
