@@ -22,6 +22,7 @@ one image, the sampled frames and the grid of a clip, and the video prompt.
 | `qwen3-vl-4b-instruct-transformers-5.17.0-videos.jsonl` | per clip of `videos.jsonl`, for Qwen3-VL-4B-Instruct: the grid, the shape and the sha256 of the float32 `pixel_values_videos` and of their float16 and bfloat16 roundings, or the class's refusal | `record_qwen_vl_videos.py` (run with `--video-config`); reference: the library's `Qwen3VLVideoProcessor`, built from the checkpoint's `video_preprocessor_config.json` at the revision of its image rows; transformers 5.17.0, torch 2.13.0 CPU |
 | `qwen2.5-omni-3b-transformers-5.17.0-videos.jsonl` | per clip of `videos.jsonl`, for Qwen2.5-Omni-3B: the grid, the shape and the sha256 of the float32 `pixel_values_videos` and of their float16 and bfloat16 roundings, or the class's refusal | `record_qwen_vl_videos.py` (run with `--omni-call`); reference: the library's `Qwen2VLVideoProcessor`, built from the checkpoint's `preprocessor_config.json` (the revision and sha256 of the edge rows) and called with the video arguments of the library's `Qwen2_5OmniProcessor`; transformers 5.17.0, torch 2.13.0 CPU |
 | `qwen2.5-vl-3b-instruct-transformers-5.17.0-frame-picks.jsonl` | per clip length and source rate of a fixed grid (every length up to 64 frames and one hour, at 15 source rates): the frames the class picks at 2 frames a second, or the class's refusal | `record_qwen_vl_videos.py` (run with `--frame-picks 2.0`); reference: the library's `Qwen2VLVideoProcessor.sample_frames`, the class built from the checkpoint's `preprocessor_config.json`; transformers 5.17.0, torch 2.13.0 CPU |
+| `qwen3-vl-4b-instruct-transformers-5.17.0-frame-picks.jsonl` | per clip length and source rate of the same grid: the frames the class picks at 2 frames a second | `record_qwen_vl_videos.py` (run with `--frame-picks 2.0 --video-config`); reference: the library's `Qwen3VLVideoProcessor.sample_frames`, the class built from the checkpoint's `video_preprocessor_config.json` at the revision of its image rows; transformers 5.17.0, torch 2.13.0 CPU |
 
 The clip `qwen3_vl_video.json` names (`tests/fixtures/videos/testsrc_128x96_8fps_1s.mp4`) is an input of smg's tests
 and stays there.
@@ -65,3 +66,10 @@ of vector lanes, and the width of a block follows what the library dispatches to
 its picks everywhere; smg rounds each position alone. The smallest such clip on a run with 8 lanes, at a source rate
 of 1, is 16,567 frames, where pick 761 (from 0) is frame 16416 in the library and 16415 in smg. No row of the grid
 falls in this class.
+
+Qwen3-VL picks by a rule of its own. `Qwen3VLVideoProcessor.sample_frames`, the class built from the checkpoint's
+`video_preprocessor_config.json` and recorded with `--frame-picks 2.0 --video-config`, takes `trunc(duration x rate)`
+frames, at least 4, at most 768 and never more than the clip has, spread from the first frame to the last by
+`numpy.linspace` and rounded; it refuses no clip (a clip of 0 frames gets no pick) and picks no frame past the end.
+The `preprocessor_config.json` of Qwen3-Omni-30B-A3B-Thinking, from which the library builds `Qwen2VLVideoProcessor`
+with another patch size and mean, gives the rows of the Qwen2.5-VL file.
