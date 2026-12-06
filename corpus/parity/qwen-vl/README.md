@@ -19,6 +19,7 @@ one image, the sampled frames and the grid of a clip, and the video prompt.
 | `qwen2.5-omni-3b-transformers-5.17.0-images.jsonl` | per picture of `images.jsonl`, for Qwen2.5-Omni-3B: the grid, the shape and the sha256 of the float32 pixel values and of their float16 and bfloat16 roundings, or the class's refusal | `record_qwen_vl_images.py` (run with `--lists .`); the class the config names, built with its values (the revision and sha256 of the edge rows); transformers 5.17.0, torch 2.13.0 CPU |
 | `videos.jsonl` | the class list of eight clips, byte-equal to that of `../lfm3-vl-2b`, whose `gen_inputs.py` makes the files | `../lfm3-vl-2b/gen_inputs.py` |
 | `<checkpoint>-transformers-5.17.0-videos.jsonl` | per clip of `videos.jsonl`, for Qwen2-VL-2B-Instruct and Qwen2.5-VL-3B-Instruct: the grid, the shape and the sha256 of the float32 `pixel_values_videos` and of their float16 and bfloat16 roundings, or the class's refusal | `record_qwen_vl_videos.py`; reference: the library's `Qwen2VLVideoProcessor`, built from the checkpoint's `preprocessor_config.json` (the revision and sha256 of the edge rows); transformers 5.17.0, torch 2.13.0 CPU |
+| `qwen3-vl-4b-instruct-transformers-5.17.0-videos.jsonl` | per clip of `videos.jsonl`, for Qwen3-VL-4B-Instruct: the grid, the shape and the sha256 of the float32 `pixel_values_videos` and of their float16 and bfloat16 roundings, or the class's refusal | `record_qwen_vl_videos.py` (run with `--video-config`); reference: the library's `Qwen3VLVideoProcessor`, built from the checkpoint's `video_preprocessor_config.json` at the revision of its image rows; transformers 5.17.0, torch 2.13.0 CPU |
 | `qwen2.5-omni-3b-transformers-5.17.0-videos.jsonl` | per clip of `videos.jsonl`, for Qwen2.5-Omni-3B: the grid, the shape and the sha256 of the float32 `pixel_values_videos` and of their float16 and bfloat16 roundings, or the class's refusal | `record_qwen_vl_videos.py` (run with `--omni-call`); reference: the library's `Qwen2VLVideoProcessor`, built from the checkpoint's `preprocessor_config.json` (the revision and sha256 of the edge rows) and called with the video arguments of the library's `Qwen2_5OmniProcessor`; transformers 5.17.0, torch 2.13.0 CPU |
 | `qwen2.5-vl-3b-instruct-transformers-5.17.0-frame-picks.jsonl` | per clip length and source rate of a fixed grid (every length up to 64 frames and one hour, at 15 source rates): the frames the class picks at 2 frames a second, or the class's refusal | `record_qwen_vl_videos.py` (run with `--frame-picks 2.0`); reference: the library's `Qwen2VLVideoProcessor.sample_frames`, the class built from the checkpoint's `preprocessor_config.json`; transformers 5.17.0, torch 2.13.0 CPU |
 
@@ -41,6 +42,12 @@ file's image budget, less the keys it takes for itself before the call (`seconds
 from the library's `Qwen2_5OmniProcessorKwargs` and passes them the same way; the first line of the rows file names
 the call.
 
+Qwen3-VL-4B-Instruct holds a `video_preprocessor_config.json` of its own, whose `size` (4096 to 25165824 pixels,
+counted over the frames of a clip) is not the image budget of its `preprocessor_config.json`. Its rows are recorded
+with `--video-config`, which builds the class that file's `video_processor_type` names (`Qwen3VLVideoProcessor`) from
+that file alone and hands the clips the same way; the first line names the class and the file's sha256. The class
+refuses the clip of one frame, fewer than its temporal patch of 2; smg serves that clip, a known difference.
+
 ## The frame picks
 
 The video rows hand each clip with no frame picked. The frames the class picks itself are recorded apart with
@@ -50,3 +57,11 @@ handed, between the class's 4 and 768 frames in whole temporal groups of 2. No c
 of Qwen2-VL-2B-Instruct and Qwen2.5-Omni-3B build the same keys and give the same rows; the first line names the keys
 and the call. The class answers a clip of 0 or 1 frame with a division by zero, and where its last pick equals the
 clip's length, one past the last frame, indexing the frames by it fails.
+
+Two known differences from smg's picks stand. smg clamps such a last pick to the last frame and serves the clip; in
+the grid that is the rows of 59 frames at a source rate of 1 and of 61 frames at 8. And from 16,567 frames on, one
+inner pick of some clips is one frame later in the library: its float32 `torch.arange` rounds the start of each block
+of vector lanes, and the width of a block follows what the library dispatches to where it runs, so no one rule gives
+its picks everywhere; smg rounds each position alone. The smallest such clip on a run with 8 lanes, at a source rate
+of 1, is 16,567 frames, where pick 761 (from 0) is frame 16416 in the library and 16415 in smg. No row of the grid
+falls in this class.
