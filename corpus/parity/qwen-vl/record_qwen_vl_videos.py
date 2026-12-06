@@ -6,8 +6,12 @@ network). No code of the checkpoint is run. A clip is handed as its frames, a ui
 x 3, checked first against the sha256 its class list names, with do_sample_frames=False so no frame is picked or
 dropped. The rows hold the grid, the shape and the digests of pixel_values_videos.
 
+Qwen2_5OmniProcessor hands that class the video arguments of its own defaults (a per-frame size of its own), less the
+keys it takes for itself before the call; --omni-call reads those defaults from the library's
+Qwen2_5OmniProcessorKwargs and passes them the same way.
+
     python -I -B record_qwen_vl_videos.py --inputs <dir> --lists <dir> --config-dir <dir> \
-        --checkpoint <id> --revision <commit> --out <file>
+        --checkpoint <id> --revision <commit> --out <file> [--omni-call]
 """
 
 import argparse
@@ -19,7 +23,11 @@ import numpy as np
 import PIL
 import torch
 import transformers
+from transformers.models.qwen2_5_omni.processing_qwen2_5_omni import Qwen2_5OmniProcessorKwargs
 from transformers.models.qwen2_vl.video_processing_qwen2_vl import Qwen2VLVideoProcessor
+
+# The video arguments Qwen2_5OmniProcessor takes for itself before it calls the video processor.
+TAKEN_BY_THE_OMNI_PROCESSOR = ("seconds_per_chunk", "position_id_per_seconds", "use_audio_in_video")
 
 BUILT_KEYS = (
     "size",
@@ -89,14 +97,27 @@ def main() -> int:
         default="unset",
         help="the call's cap_pixels_per_frame; unset keeps the library's default",
     )
+    parser.add_argument(
+        "--omni-call",
+        action="store_true",
+        help="pass the video arguments of the library's Qwen2_5OmniProcessor, less the keys it takes for itself",
+    )
     args = parser.parse_args()
     cap = {} if args.cap_pixels_per_frame == "unset" else {"cap_pixels_per_frame": args.cap_pixels_per_frame == "true"}
+    omni = {}
+    if args.omni_call:
+        defaults = Qwen2_5OmniProcessorKwargs._defaults["videos_kwargs"]
+        omni = {key: value for key, value in defaults.items() if key not in TAKEN_BY_THE_OMNI_PROCESSOR}
+    call = {**cap, **omni}
 
     raw = (args.config_dir / "preprocessor_config.json").read_bytes()
     processor = Qwen2VLVideoProcessor.from_pretrained(args.config_dir, local_files_only=True)
+    reference = "the Qwen2VLVideoProcessor the library builds from the checkpoint's preprocessor_config.json"
+    if args.omni_call:
+        reference += ", called with the video arguments of the library's Qwen2_5OmniProcessor"
     pins = {
         "kind": "pins",
-        "reference": "the Qwen2VLVideoProcessor the library builds from the checkpoint's preprocessor_config.json",
+        "reference": reference,
         "checkpoint": args.checkpoint,
         "revision": args.revision,
         "preprocessor_config_sha256": hashlib.sha256(raw).hexdigest(),
@@ -110,8 +131,10 @@ def main() -> int:
             "video_class": type(processor).__name__,
             "built": {key: plain(getattr(processor, key, None)) for key in BUILT_KEYS},
         },
-        "video_call": {"do_sample_frames": False, **cap},
+        "video_call": {"do_sample_frames": False, **call},
     }
+    if args.omni_call:
+        pins["left_out_of_the_call"] = list(TAKEN_BY_THE_OMNI_PROCESSOR)
     rows = [pins]
     for entry in entries(args.lists / "videos.jsonl"):
         data = checked_bytes(args.inputs, entry)
@@ -124,7 +147,7 @@ def main() -> int:
                     videos=[torch.from_numpy(f)],
                     do_sample_frames=False,
                     return_tensors="pt",
-                    **cap,
+                    **call,
                 )
             )
         )

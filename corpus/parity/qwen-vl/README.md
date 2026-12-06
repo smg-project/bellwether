@@ -19,6 +19,7 @@ one image, the sampled frames and the grid of a clip, and the video prompt.
 | `qwen2.5-omni-3b-transformers-5.17.0-images.jsonl` | per picture of `images.jsonl`, for Qwen2.5-Omni-3B: the grid, the shape and the sha256 of the float32 pixel values and of their float16 and bfloat16 roundings, or the class's refusal | `record_qwen_vl_images.py` (run with `--lists .`); the class the config names, built with its values (the revision and sha256 of the edge rows); transformers 5.17.0, torch 2.13.0 CPU |
 | `videos.jsonl` | the class list of eight clips, byte-equal to that of `../lfm3-vl-2b`, whose `gen_inputs.py` makes the files | `../lfm3-vl-2b/gen_inputs.py` |
 | `<checkpoint>-transformers-5.17.0-videos.jsonl` | per clip of `videos.jsonl`, for Qwen2-VL-2B-Instruct and Qwen2.5-VL-3B-Instruct: the grid, the shape and the sha256 of the float32 `pixel_values_videos` and of their float16 and bfloat16 roundings, or the class's refusal | `record_qwen_vl_videos.py`; reference: the library's `Qwen2VLVideoProcessor`, built from the checkpoint's `preprocessor_config.json` (the revision and sha256 of the edge rows); transformers 5.17.0, torch 2.13.0 CPU |
+| `qwen2.5-omni-3b-transformers-5.17.0-videos.jsonl` | per clip of `videos.jsonl`, for Qwen2.5-Omni-3B: the grid, the shape and the sha256 of the float32 `pixel_values_videos` and of their float16 and bfloat16 roundings, or the class's refusal | `record_qwen_vl_videos.py` (run with `--omni-call`); reference: the library's `Qwen2VLVideoProcessor`, built from the checkpoint's `preprocessor_config.json` (the revision and sha256 of the edge rows) and called with the video arguments of the library's `Qwen2_5OmniProcessor`; transformers 5.17.0, torch 2.13.0 CPU |
 
 The clip `qwen3_vl_video.json` names (`tests/fixtures/videos/testsrc_128x96_8fps_1s.mp4`) is an input of smg's tests
 and stays there.
@@ -31,3 +32,10 @@ their `preprocessor_config.json`; the recorder asks it the same way and hands ea
 this path and warns that it will in a later release (`cap_pixels_per_frame`); a run with `cap_pixels_per_frame=True`
 gives the same rows for these clips. The rows are recorded with
 `python -I -B record_qwen_vl_videos.py --inputs <dir> --lists . --config-dir <dir> --checkpoint <id> --revision <commit> --out <file>`.
+
+Qwen2.5-Omni-3B holds no `video_preprocessor_config.json` either, but its processor hands `Qwen2VLVideoProcessor` the
+video arguments of its own defaults, a size of 128 x 28 x 28 to 768 x 28 x 28 pixels a frame (`size`) in place of the
+file's image budget, less the keys it takes for itself before the call (`seconds_per_chunk`,
+`position_id_per_seconds`, `use_audio_in_video`). Its rows are recorded with `--omni-call`, which reads those defaults
+from the library's `Qwen2_5OmniProcessorKwargs` and passes them the same way; the first line of the rows file names
+the call.
