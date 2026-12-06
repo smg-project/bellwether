@@ -10,8 +10,15 @@ Qwen2_5OmniProcessor hands that class the video arguments of its own defaults (a
 keys it takes for itself before the call; --omni-call reads those defaults from the library's
 Qwen2_5OmniProcessorKwargs and passes them the same way.
 
+--frame-picks RATE asks the class's own sample_frames which frames it picks at RATE frames a second from a clip of a
+given length and source rate, told by the metadata alone: no clip is read or decoded, so --inputs and --lists are not
+asked. The grid is every length up to 64 frames and one hour, at the common source rates; a row holds the picks or the
+class's own refusal.
+
     python -I -B record_qwen_vl_videos.py --inputs <dir> --lists <dir> --config-dir <dir> \
         --checkpoint <id> --revision <commit> --out <file> [--omni-call]
+    python -I -B record_qwen_vl_videos.py --config-dir <dir> --checkpoint <id> --revision <commit> \
+        --out <file> --frame-picks <rate>
 """
 
 import argparse
@@ -25,9 +32,35 @@ import torch
 import transformers
 from transformers.models.qwen2_5_omni.processing_qwen2_5_omni import Qwen2_5OmniProcessorKwargs
 from transformers.models.qwen2_vl.video_processing_qwen2_vl import Qwen2VLVideoProcessor
+from transformers.video_utils import VideoMetadata
 
 # The video arguments Qwen2_5OmniProcessor takes for itself before it calls the video processor.
 TAKEN_BY_THE_OMNI_PROCESSOR = ("seconds_per_chunk", "position_id_per_seconds", "use_audio_in_video")
+
+# The keys of the class that decide its picks, beside the built keys, in the pins of the picks rows.
+SAMPLING_KEYS = ("min_frames", "max_frames", "fps", "num_frames")
+
+# The grid of the picks rows: every clip length up to 64 frames and one hour, at each common source rate (the NTSC
+# rates as 24000/1001, 30000/1001 and 60000/1001).
+PICK_RATES = (
+    1.0,
+    5.0,
+    8.0,
+    10.0,
+    12.0,
+    15.0,
+    24000 / 1001,
+    24.0,
+    25.0,
+    30000 / 1001,
+    30.0,
+    50.0,
+    60000 / 1001,
+    60.0,
+    120.0,
+)
+PICK_LENGTHS = tuple(range(65))
+PICK_SECONDS = 3600
 
 BUILT_KEYS = (
     "size",
@@ -83,10 +116,19 @@ def plain(value):
     return value if isinstance(value, (int, float, str, bool, list, dict, type(None))) else str(value)
 
 
+def frame_picks(processor, total: int, fps: float, rate: float) -> dict:
+    row = {"total_frames": total, "source_fps": fps}
+    try:
+        indices = processor.sample_frames(metadata=VideoMetadata(total_num_frames=total, fps=fps), fps=rate)
+    except Exception as err:  # the class's own refusal is a row of its own
+        return {**row, "refused": f"{type(err).__name__}: {err}"}
+    return {**row, "picks": [int(v) for v in indices.tolist()]}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--inputs", type=Path, required=True, help="the directory of the raw clips")
-    parser.add_argument("--lists", type=Path, required=True, help="the directory that holds videos.jsonl")
+    parser.add_argument("--inputs", type=Path, help="the directory of the raw clips")
+    parser.add_argument("--lists", type=Path, help="the directory that holds videos.jsonl")
     parser.add_argument("--config-dir", type=Path, required=True, help="a directory holding preprocessor_config.json")
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--revision", required=True)
@@ -102,7 +144,19 @@ def main() -> int:
         action="store_true",
         help="pass the video arguments of the library's Qwen2_5OmniProcessor, less the keys it takes for itself",
     )
+    parser.add_argument(
+        "--frame-picks",
+        type=float,
+        metavar="RATE",
+        help="record the frames sample_frames picks at RATE frames a second over the grid, not the clips",
+    )
     args = parser.parse_args()
+    if args.frame_picks is None:
+        missing = [flag for flag, value in (("--inputs", args.inputs), ("--lists", args.lists)) if value is None]
+        if missing:
+            parser.error("the following arguments are required: " + ", ".join(missing))
+    elif args.omni_call or args.cap_pixels_per_frame != "unset":
+        parser.error("--frame-picks reads no clip: it takes neither --omni-call nor --cap-pixels-per-frame")
     cap = {} if args.cap_pixels_per_frame == "unset" else {"cap_pixels_per_frame": args.cap_pixels_per_frame == "true"}
     omni = {}
     if args.omni_call:
@@ -115,6 +169,10 @@ def main() -> int:
     reference = "the Qwen2VLVideoProcessor the library builds from the checkpoint's preprocessor_config.json"
     if args.omni_call:
         reference += ", called with the video arguments of the library's Qwen2_5OmniProcessor"
+    built = BUILT_KEYS
+    if args.frame_picks is not None:
+        reference = "the frames sample_frames picks, from a clip's length and rate alone, in " + reference
+        built += SAMPLING_KEYS
     pins = {
         "kind": "pins",
         "reference": reference,
@@ -129,14 +187,21 @@ def main() -> int:
         },
         "processor": {
             "video_class": type(processor).__name__,
-            "built": {key: plain(getattr(processor, key, None)) for key in BUILT_KEYS},
+            "built": {key: plain(getattr(processor, key, None)) for key in built},
         },
-        "video_call": {"do_sample_frames": False, **call},
     }
+    if args.frame_picks is None:
+        pins["video_call"] = {"do_sample_frames": False, **call}
+    else:
+        pins["sampling_call"] = {"fps": args.frame_picks}
     if args.omni_call:
         pins["left_out_of_the_call"] = list(TAKEN_BY_THE_OMNI_PROCESSOR)
     rows = [pins]
-    for entry in entries(args.lists / "videos.jsonl"):
+    if args.frame_picks is not None:
+        for fps in PICK_RATES:
+            for total in (*PICK_LENGTHS, round(PICK_SECONDS * fps)):
+                rows.append(frame_picks(processor, total, fps, args.frame_picks))
+    for entry in () if args.frame_picks is not None else entries(args.lists / "videos.jsonl"):
         data = checked_bytes(args.inputs, entry)
         width, height, count = entry["tags"]["w"], entry["tags"]["h"], entry["tags"]["frames"]
         frames = np.frombuffer(data, dtype=np.uint8).reshape(count, height, width, 3).copy()

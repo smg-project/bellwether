@@ -20,6 +20,7 @@ one image, the sampled frames and the grid of a clip, and the video prompt.
 | `videos.jsonl` | the class list of eight clips, byte-equal to that of `../lfm3-vl-2b`, whose `gen_inputs.py` makes the files | `../lfm3-vl-2b/gen_inputs.py` |
 | `<checkpoint>-transformers-5.17.0-videos.jsonl` | per clip of `videos.jsonl`, for Qwen2-VL-2B-Instruct and Qwen2.5-VL-3B-Instruct: the grid, the shape and the sha256 of the float32 `pixel_values_videos` and of their float16 and bfloat16 roundings, or the class's refusal | `record_qwen_vl_videos.py`; reference: the library's `Qwen2VLVideoProcessor`, built from the checkpoint's `preprocessor_config.json` (the revision and sha256 of the edge rows); transformers 5.17.0, torch 2.13.0 CPU |
 | `qwen2.5-omni-3b-transformers-5.17.0-videos.jsonl` | per clip of `videos.jsonl`, for Qwen2.5-Omni-3B: the grid, the shape and the sha256 of the float32 `pixel_values_videos` and of their float16 and bfloat16 roundings, or the class's refusal | `record_qwen_vl_videos.py` (run with `--omni-call`); reference: the library's `Qwen2VLVideoProcessor`, built from the checkpoint's `preprocessor_config.json` (the revision and sha256 of the edge rows) and called with the video arguments of the library's `Qwen2_5OmniProcessor`; transformers 5.17.0, torch 2.13.0 CPU |
+| `qwen2.5-vl-3b-instruct-transformers-5.17.0-frame-picks.jsonl` | per clip length and source rate of a fixed grid (every length up to 64 frames and one hour, at 15 source rates): the frames the class picks at 2 frames a second, or the class's refusal | `record_qwen_vl_videos.py` (run with `--frame-picks 2.0`); reference: the library's `Qwen2VLVideoProcessor.sample_frames`, the class built from the checkpoint's `preprocessor_config.json`; transformers 5.17.0, torch 2.13.0 CPU |
 
 The clip `qwen3_vl_video.json` names (`tests/fixtures/videos/testsrc_128x96_8fps_1s.mp4`) is an input of smg's tests
 and stays there.
@@ -39,3 +40,13 @@ file's image budget, less the keys it takes for itself before the call (`seconds
 `position_id_per_seconds`, `use_audio_in_video`). Its rows are recorded with `--omni-call`, which reads those defaults
 from the library's `Qwen2_5OmniProcessorKwargs` and passes them the same way; the first line of the rows file names
 the call.
+
+## The frame picks
+
+The video rows hand each clip with no frame picked. The frames the class picks itself are recorded apart with
+`--frame-picks 2.0`: its own `sample_frames` is asked with the metadata of a clip alone (its length and source rate)
+at 2 frames a second, the rate the library's Qwen2.5-VL and Qwen2.5-Omni processors assume for the frames they are
+handed, between the class's 4 and 768 frames in whole temporal groups of 2. No clip is read or decoded. The configs
+of Qwen2-VL-2B-Instruct and Qwen2.5-Omni-3B build the same keys and give the same rows; the first line names the keys
+and the call. The class answers a clip of 0 or 1 frame with a division by zero, and where its last pick equals the
+clip's length, one past the last frame, indexing the frames by it fails.
