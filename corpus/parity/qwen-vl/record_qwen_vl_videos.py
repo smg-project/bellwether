@@ -15,8 +15,11 @@ given length and source rate, told by the metadata alone: no clip is read or dec
 asked. The grid is every length up to 64 frames and one hour, at the common source rates; a row holds the picks or the
 class's own refusal.
 
+A checkpoint that holds a video_preprocessor_config.json of its own is asked with --video-config: the class is the one
+that file names (its video_processor_type), built from that file alone, and the first row names its sha256.
+
     python -I -B record_qwen_vl_videos.py --inputs <dir> --lists <dir> --config-dir <dir> \
-        --checkpoint <id> --revision <commit> --out <file> [--omni-call]
+        --checkpoint <id> --revision <commit> --out <file> [--omni-call] [--video-config]
     python -I -B record_qwen_vl_videos.py --config-dir <dir> --checkpoint <id> --revision <commit> \
         --out <file> --frame-picks <rate>
 """
@@ -32,7 +35,11 @@ import torch
 import transformers
 from transformers.models.qwen2_5_omni.processing_qwen2_5_omni import Qwen2_5OmniProcessorKwargs
 from transformers.models.qwen2_vl.video_processing_qwen2_vl import Qwen2VLVideoProcessor
+from transformers.models.qwen3_vl.video_processing_qwen3_vl import Qwen3VLVideoProcessor
 from transformers.video_utils import VideoMetadata
+
+# The classes --video-config builds, by the video_processor_type its file names.
+VIDEO_CLASSES = {cls.__name__: cls for cls in (Qwen2VLVideoProcessor, Qwen3VLVideoProcessor)}
 
 # The video arguments Qwen2_5OmniProcessor takes for itself before it calls the video processor.
 TAKEN_BY_THE_OMNI_PROCESSOR = ("seconds_per_chunk", "position_id_per_seconds", "use_audio_in_video")
@@ -150,6 +157,11 @@ def main() -> int:
         metavar="RATE",
         help="record the frames sample_frames picks at RATE frames a second over the grid, not the clips",
     )
+    parser.add_argument(
+        "--video-config",
+        action="store_true",
+        help="build the class the folder's video_preprocessor_config.json names from that file",
+    )
     args = parser.parse_args()
     if args.frame_picks is None:
         missing = [flag for flag, value in (("--inputs", args.inputs), ("--lists", args.lists)) if value is None]
@@ -164,9 +176,16 @@ def main() -> int:
         omni = {key: value for key, value in defaults.items() if key not in TAKEN_BY_THE_OMNI_PROCESSOR}
     call = {**cap, **omni}
 
-    raw = (args.config_dir / "preprocessor_config.json").read_bytes()
-    processor = Qwen2VLVideoProcessor.from_pretrained(args.config_dir, local_files_only=True)
-    reference = "the Qwen2VLVideoProcessor the library builds from the checkpoint's preprocessor_config.json"
+    config_name = "video_preprocessor_config.json" if args.video_config else "preprocessor_config.json"
+    raw = (args.config_dir / config_name).read_bytes()
+    video_class = Qwen2VLVideoProcessor
+    if args.video_config:
+        named = json.loads(raw).get("video_processor_type")
+        if named not in VIDEO_CLASSES:
+            parser.error(f"{config_name} names {named!r}, not one of {sorted(VIDEO_CLASSES)}")
+        video_class = VIDEO_CLASSES[named]
+    processor = video_class.from_pretrained(args.config_dir, local_files_only=True)
+    reference = f"the {video_class.__name__} the library builds from the checkpoint's {config_name}"
     if args.omni_call:
         reference += ", called with the video arguments of the library's Qwen2_5OmniProcessor"
     built = BUILT_KEYS
@@ -178,7 +197,7 @@ def main() -> int:
         "reference": reference,
         "checkpoint": args.checkpoint,
         "revision": args.revision,
-        "preprocessor_config_sha256": hashlib.sha256(raw).hexdigest(),
+        config_name.removesuffix(".json") + "_sha256": hashlib.sha256(raw).hexdigest(),
         "libraries": {
             "transformers": transformers.__version__,
             "torch": torch.__version__,
