@@ -35,15 +35,16 @@ standard deviation of 0.5 on every channel.
 The same file names `WhisperFeatureExtractor`, which the library itself defines, for its audio keys. The reference
 is that class loaded by its own `from_dict` over the file's values, the way the processor loads it, called on one
 clip at a time in `Qwen3OmniMoeProcessor`'s audio call form (padding to the longest, no truncation, the mask
-returned); the token count is the processor module's `_get_feat_extract_output_lengths` over the mask, with the
-`n_window` of 50 the processor uses when none is given. The first line of the rows file names the call, the values
-the class derives and the values the file states.
+returned), each clip first padded with zeros at its end to a whole hop (160 samples), as the serving processor of
+the family pads it; the token count is the processor module's `_get_feat_extract_output_lengths` over the mask,
+with the `n_window` of 50 the processor uses when none is given. The first line of the rows file names the call,
+the pad, the values the class derives and the values the file states.
 
 The clips sit at the edges those keys name: one chunk of `2 x n_window` (100) frames (1 s), one sample and one hop
 past it, 30 s and one sample past it (the `n_samples` the class derives from its default `chunk_length` of 30, as
 the file states none), and 300 s and one sample past it (the `n_samples` of 4800000 the file states). Neither bound
-cuts a clip in this call form: a clip of `n` samples reads `n // 160` frames, all of them true in the mask (1 s and
-one sample: 100 frames, 13 tokens; one hop past 1 s: 101 frames, 14 tokens; 300 s: 30000 frames, 3900 tokens).
+cuts a clip in this call form: a clip of `n` samples reads `ceil(n / 160)` frames, all of them true in the mask (1 s:
+100 frames, 13 tokens; 1 s and one sample or one hop: 101 frames, 14 tokens; 300 s: 30000 frames, 3900 tokens).
 
 ## The video rows
 
