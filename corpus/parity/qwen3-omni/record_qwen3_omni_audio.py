@@ -14,6 +14,10 @@ made here from integers alone, so that any consumer can make the same samples: a
 clip's period and amplitude is added, the sum is clamped to int16, and a sample is that int16 divided by 32768 as
 float32. Each row names the sha256 of the clip's float32 bytes.
 
+Each clip is padded with zeros at its end to a whole hop of the class (its hop_length) before the call, as the
+serving processor of the family pads it, so a clip of n samples reads ceil(n / hop_length) frames; a row names the
+clip's own sample count and the sha256 of its own samples.
+
 With --edge the clips are the edge clips in place of the standing ones: one sample, a hop less one sample and one
 hop, one window, half a second less one sample, a second less a hop, a second of silence (a row with no seed: every
 sample is zero) and a second clipped at the int16 extremes.
@@ -76,6 +80,12 @@ def clip(samples: int, seed: int | None, period: int | None, amplitude: int) -> 
     return out.astype(np.float32) / np.float32(32768.0)
 
 
+def pad_to_hop(wave: np.ndarray, hop: int) -> np.ndarray:
+    """The clip padded with zeros at its end to a whole number of hops."""
+    short = -len(wave) % hop
+    return np.pad(wave, (0, short)) if short else wave
+
+
 def digests(values: torch.Tensor) -> dict:
     values = values.to(torch.float32).contiguous()
     return {
@@ -121,7 +131,8 @@ def main() -> int:
         {
             "kind": "pins",
             "reference": "the library's WhisperFeatureExtractor, which the file names, loaded by its from_dict over "
-            "the file's values, in Qwen3OmniMoeProcessor's audio call form; the token count by the processor "
+            "the file's values, in Qwen3OmniMoeProcessor's audio call form on each clip padded with zeros to a "
+            "whole hop, as the serving processor of the family pads it; the token count by the processor "
             "module's _get_feat_extract_output_lengths",
             "checkpoint": args.checkpoint,
             "revision": args.revision,
@@ -136,7 +147,8 @@ def main() -> int:
                 "load": "WhisperFeatureExtractor.from_dict(file values)",
                 "derived": {k: getattr(extractor, k, None) for k in DERIVED},
                 "stated_by_file": {k: values.get(k) for k in DERIVED},
-                "call": "extractor([clip], **call), one clip a call",
+                "call": "extractor([clip padded with zeros to a whole hop], **call), one clip a call",
+                "pad_to_multiple_of": extractor.hop_length,
                 "call_kwargs": call,
                 "n_window": n_window,
                 "processor_class": Qwen3OmniMoeProcessor.__name__,
@@ -153,7 +165,7 @@ def main() -> int:
             "amplitude": amplitude,
             "clip_f32_sha256": hashlib.sha256(wave.tobytes()).hexdigest(),
         }
-        row.update(answer(extractor, wave, call, n_window))
+        row.update(answer(extractor, pad_to_hop(wave, extractor.hop_length), call, n_window))
         rows.append(row)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
