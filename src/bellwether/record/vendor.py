@@ -43,7 +43,9 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import tomllib
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -161,23 +163,35 @@ def as_the_renderer_hands_them(messages: list, content_format: str) -> list:
     return shaped
 
 
-def deepseek_v32(module, messages: list, tools: list | None, kwargs: dict, last_role: str | None = None) -> str:
-    """``encode_messages`` as the ``deepseek_v32`` mode calls it (``vllm/tokenizers/deepseek_v32.py:22-57``) on the
-    messages its renderer hands it (``as_the_renderer_hands_them``, the ``string`` content format): thinking on under
-    ``thinking`` or ``enable_thinking``, off by default; the request's tools on a new leading system message; earlier
-    reasoning dropped when the conversation's last message is a user turn (``last_role``, the request's, for the round
-    trip's renders of the appended turn); the generation-prompt flags are not read."""
+def deepseek_v32(
+    module, messages: list, tools: list | None, kwargs: dict, last_role: str | None = None, tokenizer=None
+) -> str:
+    """``encode_messages`` as the ``deepseek_v32`` mode calls it (``vllm/tokenizers/deepseek_v32.py:22-65`` at v0.35.0)
+    on the messages its renderer hands it (``as_the_renderer_hands_them``, the ``string`` content format): thinking on
+    under ``thinking`` or ``enable_thinking``, off by default; the request's tools on a new leading system message;
+    earlier reasoning dropped when the conversation's last message is a user turn (``last_role``, the request's, for
+    the round trip's renders of the appended turn); ``add_generation_prompt`` (true when left out) and
+    ``continue_final_message`` (false when left out) handed on as the request gives them."""
     thinking = bool(kwargs.get("thinking", False) or kwargs.get("enable_thinking", False))
     messages = as_the_renderer_hands_them(messages, "string")
-    drop_thinking = (last_role or messages[-1]["role"]) == "user"
+    drop_thinking = (last_role or (messages[-1]["role"] if messages else None)) == "user"
     if tools:
         messages.insert(0, {"role": "system", "tools": copy.deepcopy(tools)})
     mode = "thinking" if thinking else "chat"
-    return module.encode_messages(messages, thinking_mode=mode, drop_thinking=drop_thinking)
+    return module.encode_messages(
+        messages,
+        thinking_mode=mode,
+        drop_thinking=drop_thinking,
+        add_generation_prompt=kwargs.get("add_generation_prompt", True),
+        continue_final_message=kwargs.get("continue_final_message", False),
+    )
 
 
-def deepseek_v4(module, messages: list, tools: list | None, kwargs: dict, last_role: str | None = None) -> str:
-    """``encode_messages`` as the ``deepseek_v4`` mode calls it (``vllm/tokenizers/deepseek_v4.py:22-75``): thinking on
+def deepseek_v4(
+    module, messages: list, tools: list | None, kwargs: dict, last_role: str | None = None, tokenizer=None
+) -> str:
+    """``encode_messages`` as the ``deepseek_v4`` mode calls it (``vllm/tokenizers/deepseek_v4.py:22-75``, the same at
+    v0.31.0 and v0.35.0; it reads no generation-prompt flag): thinking on
     unless ``thinking`` or ``enable_thinking`` says off; tools on the first system message, made when there is none;
     the effort: no string gives ``high`` when thinking and none otherwise, ``none`` switches to chat, ``max`` stays,
     ``low``, ``minimal`` and ``medium`` become ``low``, anything else ``high``; ``drop_thinking`` as the request's
@@ -209,39 +223,224 @@ def deepseek_v4(module, messages: list, tools: list | None, kwargs: dict, last_r
     return module.encode_messages(messages, thinking_mode=mode, drop_thinking=drop_thinking, reasoning_effort=effort)
 
 
-def deepseek_v41(module, messages: list, tools: list | None, kwargs: dict, last_role: str | None = None) -> str:
-    """``encode_messages`` as the ``deepseek_v41`` mode calls it (``vllm/tokenizers/deepseek_v41.py:20-100``): the
-    messages normalized (five roles, a ``reasoning`` becomes ``reasoning_content``, text parts joined by a blank line,
-    an image part by the module's placeholder); tools on the first system message, made with empty content when there
-    is none; thinking on unless ``thinking`` or ``enable_thinking`` says off, ``none`` switching it off; the effort
-    ``high`` by default, an int in 1..100 or a key of the module's ``REASONING_EFFORT_MAPPINGS``, else refused as the
-    server refuses the request; ``drop_thinking`` as the request's kwarg, true by default."""
+# The grounding markers an assistant's content and reasoning may hold as special tokens under the engine's DeepSeek V4.1
+# mode (``vllm/tokenizers/deepseek_v41.py:33-46`` at v0.35.0); every other added token an assistant's text spells is
+# text there, as is every added token a user, a tool result, a call or a tool definition spells.
+DEEPSEEK_V41_GROUNDING = frozenset(
+    (
+        "<｜ref｜>",
+        "<｜/ref｜>",
+        "<｜box｜>",
+        "<｜/box｜>",
+        "<｜point｜>",
+        "<｜/point｜>",
+        "<｜polygon｜>",
+        "<｜/polygon｜>",
+    )
+)
+# The keys of a message that the V4.1 encoder reads and the mode takes out of what a request sends (``:30``).
+DEEPSEEK_V41_ENCODER_KEYS = ("content_blocks", "updated_tools", "wo_eos", "_tool_references")
+# What the V4.1 rule wraps a client's spelling of an added token in before the encoder runs, with a nonce of the render:
+# two private-use code points, as the mode's own (``:28-29``). The text between them is encoded as text.
+_SPELLED_OPEN, _SPELLED_CLOSE = "\ue000", "\ue001"
+
+
+@dataclass(frozen=True)
+class EncodedPrompt:
+    """A prompt encoder's text with the ids its mode encodes it to, for a mode whose ids are not the text's."""
+
+    text: str
+    ids: list[int]
+
+
+def added_tokens_pattern(tokens) -> re.Pattern | None:
+    """A pattern that finds, at each position, the longest of ``tokens`` that starts there; None for no tokens."""
+    ordered = sorted(tokens, key=len, reverse=True)
+    return re.compile("|".join(re.escape(token) for token in ordered)) if ordered else None
+
+
+def _spelled_as_text(pattern: re.Pattern | None, nonce: str):
+    """A function that wraps every match of ``pattern`` in a string, so that it is encoded as the text it spells."""
+
+    def wrap(text):
+        if text is not None and not isinstance(text, str):
+            raise ValueError(f"the engine's DeepSeek V4.1 mode takes text here, not {type(text).__name__}")
+        if pattern is None or text is None:
+            return text
+        return pattern.sub(lambda match: f"{_SPELLED_OPEN}{nonce}:{match.group(0)}{_SPELLED_CLOSE}", text)
+
+    return wrap
+
+
+def _spelled_as_text_throughout(value, wrap):
+    """``value`` with every key and string of it wrapped by ``wrap``."""
+    if isinstance(value, dict):
+        return {_spelled_as_text_throughout(k, wrap): _spelled_as_text_throughout(v, wrap) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_spelled_as_text_throughout(v, wrap) for v in value]
+    return wrap(value) if isinstance(value, str) else value
+
+
+def _v41_tool_schema(tool: dict) -> dict:
+    """A tool as the V4.1 mode lists it: its function without ``defer_loading`` and without the fields set to null."""
+    function = {k: v for k, v in tool["function"].items() if k != "defer_loading" and v is not None}
+    return {"type": "function", "function": function}
+
+
+def _v41_deferred(tool: dict) -> bool:
+    return bool(tool.get("defer_loading") or tool.get("function", {}).get("defer_loading"))
+
+
+def _v41_messages(module, messages: list, client, assistant) -> list[dict]:
+    """The request's messages as the V4.1 mode hands them to the encoder (``_normalize_messages``, ``:78-147`` at
+    v0.35.0): five roles; the encoder's own keys taken out; a ``reasoning`` copied to ``reasoning_content``; text parts
+    joined by a blank line, an image part as the module's placeholder (its index kept for the encoder), a
+    ``tool_reference`` part as the tool's name (the names kept for ``_v41_with_updated_tools``); every added token a
+    user, a tool result or a call spells wrapped by ``client``, an assistant's content and reasoning by ``assistant``;
+    each call's arguments decoded as the module decodes them."""
     conversation = []
-    for message in copy.deepcopy(messages):
+    image = 0
+    for original in copy.deepcopy(messages):
+        message = dict(original)
+        for key in DEEPSEEK_V41_ENCODER_KEYS:
+            message.pop(key, None)
+        indices = message["_image_indices"] = []
         role = message.get("role")
         if role not in ("system", "developer", "user", "assistant", "tool"):
             raise ValueError(f"the engine's DeepSeek V4.1 renderer refuses the role {role!r}")
         if "reasoning" in message:
             message["reasoning_content"] = message["reasoning"]
+        wrap = assistant if role == "assistant" else client
+        if "reasoning_content" in message:
+            message["reasoning_content"] = wrap(message["reasoning_content"])
         content = message.get("content")
         if isinstance(content, list):
-            parts = []
+            parts, references = [], []
             for block in content:
                 kind = block.get("type") if isinstance(block, dict) else None
                 if kind in ("text", "input_text", "output_text"):
-                    parts.append(block.get("text", ""))
-                elif kind in ("image_url", "input_image", "image_pil"):
-                    parts.append(getattr(module, "IMAGE_PLACEHOLDER", "<｜deepseek_image｜>"))
+                    parts.append(wrap(block.get("text", "")))
+                elif kind in ("image_url", "input_image", "image_pil", "image_embeds"):
+                    parts.append(module.IMAGE_PLACEHOLDER)
+                    indices.append(image)
+                    image += 1
+                elif kind == "tool_reference":
+                    parts.append(client(block.get("name", "")))
+                    references.append(block.get("name", ""))
                 else:
                     raise ValueError(f"the engine's DeepSeek V4.1 renderer takes text and image parts, not {kind!r}")
             message["content"] = "\n\n".join(parts)
+            if references:
+                message["_tool_references"] = references
+        elif content is not None:
+            message["content"] = wrap(content)
+        for call in message.get("tool_calls") or []:
+            function = call["function"]
+            function["name"] = client(function.get("name"))
+            arguments = module.parse_tool_call_arguments(function.get("arguments"))
+            function["arguments"] = _spelled_as_text_throughout(arguments, client)
         conversation.append(message)
-    if tools:
-        system = next((m for m in conversation if m["role"] == "system"), None)
+    return conversation
+
+
+def _v41_with_updated_tools(conversation: list[dict], tools: list | None) -> list[dict]:
+    """After the last of a run of user and tool messages whose tool results reference tools, a system message that
+    lists those tools (``_add_updated_tool_schemas``, ``:165-186`` at v0.35.0); without tools the references stay
+    unlisted, and a reference to a tool the request does not give is refused."""
+    by_name = {tool["function"]["name"]: tool for tool in tools or []}
+    result, referenced = [], []
+    for message, following in zip(conversation, [*conversation[1:], {}], strict=True):
+        result.append(message)
+        names = message.pop("_tool_references", [])
+        for name in names if tools else []:
+            if name not in by_name:
+                raise ValueError(f"tool_reference {name!r} names no tool of the request")
+            referenced.append(_v41_tool_schema(by_name[name]))
+        if referenced and following.get("role") not in ("user", "tool"):
+            result.append({"role": "system", "content": "", "updated_tools": referenced})
+            referenced = []
+    return result
+
+
+def _plain_tokenizer(tokenizer):
+    """A copy of ``tokenizer``'s backend without its added tokens, truncation or padding: it encodes a token's spelling
+    as the text it spells (``plain_tokenizer``, ``:225-240`` at v0.35.0)."""
+    from tokenizers import Tokenizer
+
+    backend = getattr(tokenizer, "backend_tokenizer", None)
+    if backend is None:
+        raise ValueError("the engine's DeepSeek V4.1 mode needs a tokenizers-backed tokenizer")
+    spec = json.loads(backend.to_str())
+    spec["added_tokens"], spec["truncation"], spec["padding"] = [], None, None
+    return Tokenizer.from_str(json.dumps(spec))
+
+
+def _v41_ids(tokenizer, prompt: str, nonce: str, added: dict, pattern: re.Pattern) -> tuple[str, list[int]]:
+    """The text and ids of the encoder's ``prompt`` as the V4.1 mode gives them (``:323-361`` at v0.35.0): the text
+    with the wrappers taken out; the ids of each added token outside a wrapper its special id, and every run of text
+    between two of those, wrapped spellings included, encoded whole by the tokenizer without its added tokens."""
+    spelled = re.compile(f"{_SPELLED_OPEN}{nonce}:(.*?){_SPELLED_CLOSE}", re.DOTALL)
+    text = spelled.sub(lambda match: match.group(1), prompt)
+    if nonce not in prompt:
+        return text, [int(i) for i in tokenizer.encode(prompt, add_special_tokens=False)]
+    runs, specials, run = [], [], []
+    for index, part in enumerate(spelled.split(prompt)):
+        if index % 2:
+            run.append(part)
+            continue
+        position = 0
+        for match in pattern.finditer(part):
+            run.append(part[position : match.start()])
+            runs.append("".join(run))
+            run = []
+            specials.append(added[match.group(0)])
+            position = match.end()
+        run.append(part[position:])
+    runs.append("".join(run))
+    encodings = _plain_tokenizer(tokenizer).encode_batch_fast(runs, add_special_tokens=False)
+    ids: list[int] = []
+    for encoding, special in zip(encodings[:-1], specials, strict=True):
+        ids.extend(encoding.ids)
+        ids.append(special)
+    ids.extend(encodings[-1].ids)
+    return text, [int(i) for i in ids]
+
+
+def deepseek_v41(
+    module, messages: list, tools: list | None, kwargs: dict, last_role: str | None = None, tokenizer=None
+) -> EncodedPrompt:
+    """``encode_messages`` as the ``deepseek_v41`` mode calls it (``vllm/tokenizers/deepseek_v41.py:243-361`` at
+    v0.35.0, under the ``DeepseekV41Renderer``, which asks for ids): the messages as ``_v41_messages`` gives them, with
+    every added token a client spells wrapped so that it is encoded as text; the referenced tools listed after the
+    turn that references them; the request's tools that are not deferred on the first system message without
+    ``updated_tools``, made with empty content when there is none, and a request whose every tool is deferred refused;
+    tool definitions, updated tools and a response format spelled as text throughout; thinking on unless ``thinking``
+    or ``enable_thinking`` says off, ``none`` switching it off; the effort ``high`` by default, an int in 1..100 or a
+    key of the module's ``REASONING_EFFORT_MAPPINGS``, else refused as the server refuses the request;
+    ``drop_thinking`` as the request's kwarg, true by default; ``add_generation_prompt`` and
+    ``continue_final_message`` as the request gives them. The ids are the mode's (``_v41_ids``), not the text's."""
+    if tokenizer is None:
+        raise ValueError("the engine's DeepSeek V4.1 mode encodes with the checkpoint's tokenizer; none was given")
+    added = dict(tokenizer.get_added_vocab())
+    nonce = uuid.uuid4().hex
+    client = _spelled_as_text(added_tokens_pattern(added), nonce)
+    assistant = _spelled_as_text(added_tokens_pattern(t for t in added if t not in DEEPSEEK_V41_GROUNDING), nonce)
+    conversation = _v41_with_updated_tools(_v41_messages(module, messages, client, assistant), tools)
+    listed = [_v41_tool_schema(tool) for tool in tools or [] if not _v41_deferred(tool)]
+    if tools and not listed:
+        raise ValueError(
+            "the engine's DeepSeek V4.1 mode needs one tool with defer_loading false; every tool is deferred"
+        )
+    if listed:
+        system = next((m for m in conversation if m["role"] == "system" and "updated_tools" not in m), None)
         if system is None:
             system = {"role": "system", "content": ""}
             conversation.insert(0, system)
-        system["tools"] = copy.deepcopy(tools)
+        system["tools"] = listed
+    for message in conversation:
+        for key in ("tools", "updated_tools", "response_format"):
+            if key in message:
+                message[key] = _spelled_as_text_throughout(message[key], client)
     thinking = bool(kwargs.get("thinking") or kwargs.get("enable_thinking"))
     if "thinking" not in kwargs and "enable_thinking" not in kwargs:
         thinking = True
@@ -256,12 +455,21 @@ def deepseek_v41(module, messages: list, tools: list | None, kwargs: dict, last_
             f"DeepSeek V4.1 reasoning_effort must be one of {', '.join(sorted(mappings))} or an int in [1, 100]; "
             f"the request gives {effort!r}"
         )
-    mode = "thinking" if thinking else "chat"
-    drop_thinking = kwargs.get("drop_thinking", True)
-    rendered = module.encode_messages(
-        conversation, thinking_mode=mode, drop_thinking=drop_thinking, reasoning_effort=effort
+    prompt = module.encode_messages(
+        conversation,
+        thinking_mode="thinking" if thinking else "chat",
+        drop_thinking=kwargs.get("drop_thinking", True),
+        reasoning_effort=effort,
+        image_order=[],
+        add_generation_prompt=kwargs.get("add_generation_prompt", True),
+        continue_final_message=kwargs.get("continue_final_message", False),
     )
-    return rendered[0] if isinstance(rendered, tuple) else rendered
+    if not isinstance(prompt, str):
+        raise ValueError(f"encode_messages gave {type(prompt).__name__}, not the prompt text")
+    pattern = added_tokens_pattern(added)
+    if pattern is None:
+        return EncodedPrompt(prompt, [int(i) for i in tokenizer.encode(prompt, add_special_tokens=False)])
+    return EncodedPrompt(*_v41_ids(tokenizer, prompt, nonce, added, pattern))
 
 
 ENCODER_RULES = {"deepseek_v32": deepseek_v32, "deepseek_v4": deepseek_v4, "deepseek_v41": deepseek_v41}
@@ -297,17 +505,31 @@ def engine_encoder(renderer: str, pins: Path = ENGINE_ENCODERS) -> EngineEncoder
 
 class PromptEncoder:
     """The engine's copy of a checkpoint's prompt encoder, called as the engine's tokenizer mode for the checkpoint's
-    architecture calls it: ``render`` gives the prompt text for a request's messages, tools and template kwargs
-    (``encoder_kwargs``). ``name``, ``sha256`` and ``source`` are what the provenance names."""
+    architecture calls it: ``encode`` gives the prompt text and ids for a request's messages, tools and template
+    kwargs (``encoder_kwargs``), ``render`` the text alone. ``name``, ``sha256`` and ``source`` are what the provenance
+    names; ``tokenizer`` is the checkpoint's, which the mode encodes with."""
 
-    def __init__(self, module, renderer: str, name: str, sha256: str, source: str) -> None:
+    def __init__(self, module, renderer: str, name: str, sha256: str, source: str, tokenizer=None) -> None:
         self.module, self.renderer, self.name, self.sha256, self.source = module, renderer, name, sha256, source
+        self.tokenizer = tokenizer
+
+    def prompt(self, messages: list, tools: list | None, kwargs: dict, last_role: str | None = None):
+        prompt = ENCODER_RULES[self.renderer](self.module, messages, tools, kwargs, last_role, self.tokenizer)
+        if not isinstance(prompt, (str, EncodedPrompt)):
+            raise ValueError(f"{self.name}: encode_messages gave {type(prompt).__name__}, not the prompt text")
+        return prompt
 
     def render(self, messages: list, tools: list | None, kwargs: dict, last_role: str | None = None) -> str:
-        text = ENCODER_RULES[self.renderer](self.module, messages, tools, kwargs, last_role)
-        if not isinstance(text, str):
-            raise ValueError(f"{self.name}: encode_messages gave {type(text).__name__}, not the prompt text")
-        return text
+        prompt = self.prompt(messages, tools, kwargs, last_role)
+        return prompt.text if isinstance(prompt, EncodedPrompt) else prompt
+
+    def encode(self, messages: list, tools: list | None, kwargs: dict) -> tuple[str, list[int]]:
+        """The text and the ids the mode gives: its own ids for a mode that encodes the text in parts (V4.1's), else
+        the text encoded by the tokenizer with no special tokens added."""
+        prompt = self.prompt(messages, tools, kwargs)
+        if isinstance(prompt, EncodedPrompt):
+            return prompt.text, prompt.ids
+        return prompt, [int(i) for i in self.tokenizer.encode(prompt, add_special_tokens=False)]
 
 
 def load_module(path: Path):
@@ -323,7 +545,7 @@ def load_module(path: Path):
     return module
 
 
-def prompt_encoder(model: str, revision: str, renderer: str | None) -> PromptEncoder | None:
+def prompt_encoder(model: str, revision: str, renderer: str | None, tokenizer=None) -> PromptEncoder | None:
     """The prompt encoder for the vendor-code oracle of a checkpoint the engine's server renders with one: the ENGINE's
     copy of the module for the tokenizer mode of the checkpoint's architecture (``renderer``, one of ``ENCODER_RULES``;
     ``engine_encoder`` pins the copy), which ``bellwether sandbox-record`` stages under ``ENGINE_DIR_ENV`` and which is
@@ -355,7 +577,7 @@ def prompt_encoder(model: str, revision: str, renderer: str | None) -> PromptEnc
         raise ValueError(
             f"{path}: sha256 {digest} is not the pinned {pinned.sha256} of {pinned.source}; nothing of it is imported"
         )
-    return PromptEncoder(load_module(path), renderer, pinned.path, pinned.sha256, pinned.source)
+    return PromptEncoder(load_module(path), renderer, pinned.path, pinned.sha256, pinned.source, tokenizer)
 
 
 # The Kimi line's tokenizer module among a checkpoint's files (its ``auto_map`` names the class): the id form's key.

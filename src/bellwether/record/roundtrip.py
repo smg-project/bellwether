@@ -223,9 +223,10 @@ class RoundtripOracle:
         it instead, the messages as sent, as the render oracle does."""
         tools = kwargs.get("tools")
         if self.renderer.prompt_encoder is not None:
-            # The encoder closes a trailing assistant turn and opens the assistant's after any other; it reads no
-            # generation-prompt flag, as the engine's mode reads none.
+            # The generation-prompt flag goes to the encoder as to a template; the modes that read it (V3.2's and
+            # V4.1's at v0.35.0) open the assistant's turn only for the prompt.
             last_role = getattr(self, "prompt_last_role", None)
+            kwargs = {**kwargs, "add_generation_prompt": generation_prompt}
             return self.renderer.prompt_encoder.render(messages, tools, kwargs, last_role)
         template = self.renderer.template_text(tools)
         if template is not None:
