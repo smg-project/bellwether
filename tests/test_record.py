@@ -2099,6 +2099,27 @@ def test_roundtrip_reports_a_turn_the_template_cannot_extend(tiny_model):
         oracle.render_output(request, {"reasoning_content": "r", "content": "c"})
 
 
+def test_roundtrip_still_refuses_a_template_that_heads_the_turn_only_after_another_kind_of_turn(
+    tiny_model, tmp_path_factory
+):
+    """Reading the turn after the request's own conversation is for the engine's prompt encoders only: a template
+    whose rendering does not extend the generation prompt after a final assistant turn is refused as before."""
+    template = (
+        "{%- for m in messages %}"
+        "{%- set after = loop.index0 > 0 and messages[loop.index0 - 1]['role'] == 'assistant' %}"
+        "{%- if not (m['role'] == 'assistant' and after) %}"
+        "{{ '<|im_start|>' + m['role'] + '\\n' }}{%- endif %}{{ m['content'] }}{{ '<|im_end|>\\n' }}"
+        "{%- endfor %}"
+        "{%- if add_generation_prompt %}{{ '<|im_start|>assistant\\n' }}{%- endif %}"
+    )
+    model = tiny_variant(tiny_model, tmp_path_factory, "heads-after-other-turns", template)
+    oracle = RoundtripOracle(str(model), "local")
+    request = {"messages": [user("Hi"), {"role": "assistant", "content": "Let me think."}]}
+    with pytest.raises(ValueError, match="does not extend the generation prompt"):
+        oracle.render_output(request, {"content": "Paris."})
+    assert oracle.render_output({"messages": [user("Hi")]}, {"content": "Paris."}).text == "Paris."
+
+
 def test_roundtrip_rejects_a_request_that_does_not_end_at_the_generation_prompt(tiny_model):
     oracle = RoundtripOracle(str(tiny_model), "local")
     for request in (

@@ -11,7 +11,7 @@ import pytest
 from tokenizers import Tokenizer
 
 from bellwether.inputs import oracle_inputs, ships_a_template, vendor_encoder
-from bellwether.record import vendor
+from bellwether.record import roundtrip, vendor
 from bellwether.record.reference import HfTemplateOracle
 from bellwether.record.roundtrip import RoundtripOracle
 
@@ -45,10 +45,14 @@ def encode_messages(
     drop_thinking=True,
     reasoning_effort=None,
     image_order=None,
-    add_generation_prompt=True,
+    add_generation_prompt=None,
     continue_final_message=False,
 ):
     assert thinking_mode in ("chat", "thinking"), thinking_mode
+    # Called without the flag (the V4 mode), the header follows a final turn that is not the assistant's, as before
+    # v0.35.0; called with it (the V3.2 and V4.1 modes), it follows any final turn, the assistant's included.
+    if add_generation_prompt is None:
+        add_generation_prompt = messages[-1]["role"] != "assistant"
     if continue_final_message:
         assert messages[-1]["role"] == "assistant", "continue_final_message needs a final assistant message"
         add_generation_prompt = False
@@ -64,11 +68,16 @@ def encode_messages(
         content = message.get("content") or ""
         if message["role"] == "system" and not content:
             continue
-        text += f"{message['role']}:"
+        # As the DeepSeek encoders: the assistant's header opens its turn after any other turn; an assistant turn
+        # right after another opens with no header (and no ``<think>``, which the header carries).
+        follows_assistant = message["role"] == "assistant" and index > 0 and messages[index - 1]["role"] == "assistant"
+        if not follows_assistant:
+            text += f"{message['role']}:"
         # As V3.2's encoder: in thinking mode the turns after the last user turn keep their reasoning, the earlier
         # ones only when nothing is dropped.
         if message["role"] == "assistant" and thinking_mode == "thinking" and (index > last_user or not drop_thinking):
-            text += f"<think>{message.get('reasoning_content') or ''}</think>"
+            opening = "" if follows_assistant else "<think>"
+            text += f"{opening}{message.get('reasoning_content') or ''}</think>"
         text += content
         for call in message.get("tool_calls") or []:
             arguments = call["function"]["arguments"]  # the JSON string, decoded here, or the object itself
@@ -77,7 +86,7 @@ def encode_messages(
         if continue_final_message and index == len(messages) - 1:
             return text  # the final assistant turn left open
         text += "<|im_end|>\\n"
-    if messages[-1]["role"] != "assistant" and add_generation_prompt:
+    if add_generation_prompt:
         text += "assistant:" + ("<think>" if thinking_mode == "thinking" else "")
     return text
 """
@@ -631,9 +640,10 @@ def test_the_requests_own_generation_prompt_flags_win_over_those_in_its_template
         assert oracle.render({**REQUEST, "chat_template_kwargs": kwargs}).text.endswith("<|im_end|>\nassistant:")
         turn = [*REQUEST["messages"], {"role": "assistant", "content": "Par"}]
         kwargs = {**kwargs, "continue_final_message": True}
-        # The turn is closed: the request's own continue_final_message is false.
+        # The turn is closed and the header follows: the request's own continue_final_message is false and its
+        # add_generation_prompt true.
         assert oracle.render({"messages": turn, "chat_template_kwargs": kwargs}).text.endswith(
-            "assistant:Par<|im_end|>\n"
+            "assistant:Par<|im_end|>\nassistant:"
         )
         top_level = {"messages": turn, "add_generation_prompt": False, "continue_final_message": True, **request_fields}
         assert oracle.render(top_level).text.endswith("assistant:Par")
@@ -670,3 +680,163 @@ def test_the_deepseek_v41_modes_tokens_are_read_once_per_checkpoint(v41_checkpoi
     plain = tokens.as_text
     assert oracle.render(request) == first
     assert oracle.prompt_encoder.tokens is tokens and tokens.as_text is plain
+
+
+ASSISTANT_TURN = {"role": "assistant", "content": "Let me think."}
+CALL = {"id": "call_1", "type": "function", "function": {"name": "get_weather", "arguments": '{"city": "Paris"}'}}
+CALL_TEXT = '<call get_weather {"city": "Paris"}>'
+
+
+@pytest.mark.parametrize(
+    ("architecture", "kwargs", "history", "message", "text"),
+    [
+        (V32, {}, [ASSISTANT_TURN], {"content": "Paris."}, "Paris."),
+        (V32, {"thinking": True}, [ASSISTANT_TURN], {"reasoning_content": "Paris.", "content": "Paris."}, None),
+        (V41, {"thinking": False}, [ASSISTANT_TURN], {"content": "Paris."}, "Paris."),
+        # V4.1's default: thinking on, as the DeepSeek V4.1 groups are recorded.
+        (V41, {}, [ASSISTANT_TURN], {"reasoning_content": "It is Paris.", "content": "Paris."}, None),
+        (V41, {}, [ASSISTANT_TURN], {"content": "", "tool_calls": [CALL]}, "</think>" + CALL_TEXT),
+        (
+            V41,
+            {"thinking": False},
+            [
+                {"role": "assistant", "content": "", "tool_calls": [CALL]},
+                {"role": "tool", "tool_call_id": "call_1", "content": "Sunny."},
+                ASSISTANT_TURN,
+            ],
+            {"content": "It is sunny."},
+            "It is sunny.",
+        ),
+    ],
+)
+def test_the_round_trip_records_the_turn_after_a_request_that_ends_on_an_assistant_turn(
+    encoder_checkpoint, monkeypatch, architecture, kwargs, history, message, text
+):
+    """At v0.35.0 the V3.2 and V4.1 encoders write the generation prompt after a final assistant turn too, and no
+    header between two assistant turns, so the request with the turn appended does not begin with the prompt. The
+    output is what the engine writes after the generation prompt: the appended turn as the encoder renders it, after a
+    header that opens the reasoning in thinking mode."""
+    with_architecture(encoder_checkpoint, architecture)
+    if architecture == V41:  # the engine's V4.1 copy reads an assistant's reasoning_content
+        with_engine_copy(encoder_checkpoint, monkeypatch, ENCODER.replace('with_name("imported")', 'with_name("e")'))
+    oracle = RoundtripOracle(str(encoder_checkpoint), "local", vendor_code=True)
+    history = [*REQUEST["messages"], *history]
+    request = {
+        "messages": history,
+        "chat_template_kwargs": kwargs,
+        **({"tools": [TOOL]} if "tool_calls" in message or any(m.get("tool_calls") for m in history) else {}),
+    }
+    thinking = kwargs.get("thinking", architecture == V41)
+    assert oracle.chat(
+        history, {**kwargs, **({"tools": request["tools"]} if "tools" in request else {})}, generation_prompt=True
+    ).endswith("<|im_end|>\nassistant:" + ("<think>" if thinking else ""))
+    if text is None:
+        text = f"{message['reasoning_content']}</think>{message['content']}"
+    output = oracle.render_output(request, {"role": "assistant", **message})
+    assert output.text == text and output.end_of_turn["stop_id"] == 2
+
+
+# The toy's line that writes an assistant's reasoning, as the engine's copy has it.
+REASONING_LINE = "text += f\"{opening}{message.get('reasoning_content') or ''}</think>\""
+
+
+def with_engine_copy(checkpoint: pathlib.Path, monkeypatch, source: str) -> None:
+    """The engine's copy of the toy replaced by ``source``, pinned anew."""
+    engine = engine_copy_of(checkpoint)
+    engine.write_text(source)
+    pin = vendor.EngineEncoder(
+        "vllm-project/vllm", "v0.35.0", "c" * 40, ENGINE_PATH, hashlib.sha256(engine.read_bytes()).hexdigest()
+    )
+    monkeypatch.setattr(vendor, "engine_encoder", lambda renderer, pins=None: pin)
+
+
+@pytest.mark.parametrize(
+    ("change", "kwargs", "message", "error"),
+    [
+        # The prompt does not begin with the request rendered without a generation prompt.
+        (
+            ('text = "<|im_start|>"', 'text = "<|im_start|>" + ("g" if add_generation_prompt else "")'),
+            {},
+            {"content": "Paris."},
+            "does not extend the generation prompt",
+        ),
+        # The rendering with the turn appended does not begin with it.
+        (
+            ('text = "<|im_start|>"', 'text = "<|im_start|>" + ("x" if len(messages) > 2 else "")'),
+            {},
+            {"content": "Paris."},
+            "does not extend the generation prompt",
+        ),
+        # The appended turn opens the reasoning the header already opens.
+        (
+            ('opening = "" if follows_assistant else "<think>"', 'opening = "<think>"'),
+            {"thinking": True},
+            {"reasoning_content": "It is Paris.", "content": "Paris."},
+            "does not close the reasoning",
+        ),
+        # The appended turn opens the reasoning again after leading whitespace.
+        (
+            (
+                'opening = "" if follows_assistant else "<think>"',
+                'opening = "\\n<think>" if follows_assistant else "<think>"',
+            ),
+            {"thinking": True},
+            {"reasoning_content": "It is Paris.", "content": "Paris."},
+            "does not close the reasoning",
+        ),
+        # The appended turn closes the reasoning twice.
+        (
+            (REASONING_LINE, REASONING_LINE + ' + ("</think>" if follows_assistant else "")'),
+            {"thinking": True},
+            {"reasoning_content": "It is Paris.", "content": "Paris."},
+            "does not close the reasoning",
+        ),
+        # The appended turn holds an opener after a header that does not open the reasoning.
+        (
+            ("text += content\n", 'text += content + ("<think>" if follows_assistant else "")\n'),
+            {},
+            {"content": "Paris."},
+            "does not open the reasoning",
+        ),
+        # The appended turn holds reasoning after a header that does not open it.
+        (
+            (
+                'if message["role"] == "assistant" and thinking_mode == "thinking" and',
+                'if message["role"] == "assistant" and (thinking_mode == "thinking" or follows_assistant) and',
+            ),
+            {},
+            {"content": "Paris."},
+            "does not open the reasoning",
+        ),
+        # The appended turn holds a closer after a header that does not open the reasoning.
+        (
+            ("text += content\n", 'text += content + ("</think>" if follows_assistant else "")\n'),
+            {},
+            {"content": "Paris."},
+            "does not open the reasoning",
+        ),
+    ],
+)
+def test_the_round_trip_refuses_a_turn_after_a_final_assistant_turn_that_does_not_fit_the_prompt(
+    encoder_checkpoint, monkeypatch, change, kwargs, message, error
+):
+    """Only a rendering that begins with the request's conversation, after a prompt that begins with it too, and a
+    turn that continues the header the prompt ends with, is read; every other case is refused."""
+    old, new = change
+    assert old in ENGINE_ENCODER
+    with_engine_copy(encoder_checkpoint, monkeypatch, ENGINE_ENCODER.replace(old, new))
+    oracle = RoundtripOracle(str(encoder_checkpoint), "local", vendor_code=True)
+    request = {"messages": [*REQUEST["messages"], ASSISTANT_TURN], "chat_template_kwargs": kwargs}
+    with pytest.raises(ValueError, match=error):
+        oracle.render_output(request, {"role": "assistant", **message})
+
+
+def test_the_round_trip_refuses_a_turn_after_a_final_assistant_turn_that_no_stop_id_closes(
+    encoder_checkpoint, monkeypatch
+):
+    """A turn read after the conversation is not searched for its end in a next message's rendering."""
+    monkeypatch.setattr(roundtrip, "stop_in_turn", lambda *args: None)
+    oracle = RoundtripOracle(str(encoder_checkpoint), "local", vendor_code=True)
+    request = {"messages": [*REQUEST["messages"], ASSISTANT_TURN]}
+    with pytest.raises(ValueError, match="no stop id closes the turn"):
+        oracle.render_output(request, {"role": "assistant", "content": "Paris."})
