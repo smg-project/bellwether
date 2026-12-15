@@ -177,13 +177,14 @@ class RoundtripOracle:
         self.check_no_content_is_stringified(message, turn, kwargs.get("tools"))
         cut = stop_in_turn(self.tokenizer, turn, self.stop_ids)
         if cut is None:
-            continued = self.render_next_message(messages, assistant, message, kwargs)
             if conversation != prompt:
-                if not continued.startswith(conversation):
-                    raise ValueError(
-                        "the encoder renders the conversation before the turn otherwise with a next message"
-                    )
-                rendered, continued = prompt + turn, prompt + continued[len(conversation) :]
+                # The engine's encoders close every turn with a stop id; a turn read after the conversation is not
+                # searched for its end in a next message's rendering.
+                raise ValueError(
+                    "no stop id closes the turn appended to a final assistant turn; the round trip does not read "
+                    "where such a turn ends from a next message"
+                )
+            continued = self.render_next_message(messages, assistant, message, kwargs)
             cut = stop_at_next_message(self.tokenizer, prompt, rendered, continued, self.stop_ids)
         if cut.after.strip():
             name = self.tokenizer.convert_ids_to_tokens(cut.stop_id)
@@ -251,22 +252,63 @@ class RoundtripOracle:
         engine writes after the generation ``prompt``.
 
         Through a template, and through a prompt encoder whose rendering extends the prompt, the turn is what follows
-        the prompt, and anything else is refused, as before. A prompt encoder of the engine's (the DeepSeek V3.2 and
-        V4.1 copies at v0.35.0) writes the assistant's header, which is the generation prompt, after a final assistant
-        turn too, while an assistant turn that follows another opens with no header; so for a request that ends on an
-        assistant turn the rendering does not begin with the prompt. There the turn is what follows the request's
-        conversation rendered without a generation prompt, which both the prompt and the rendering must begin with:
-        the engine writes it after the prompt. A template's rendering is never read this way."""
+        the prompt, and anything else is refused, as before.
+
+        The engine's copies of the DeepSeek V3.2 and V4.1 encoders at v0.35.0 write the generation prompt after a final
+        assistant turn too, and no header between two assistant turns, so for a request that ends on an assistant turn
+        the rendering does not begin with the prompt:
+
+        - V4.1 (``vllm/tokenizers/deepseek_v41_encoding.py``): after the last message, an assistant one not left open
+          included (lines 557-561), ``<｜Assistant｜>`` and then ``<think>`` in thinking mode (the final turn is at or
+          after the last user turn) and ``</think>`` in chat mode (562-571). An assistant turn is
+          ``{reasoning}{content}{tool_calls}<｜end▁of▁sentence｜>`` (line 45), its reasoning ``reasoning_content`` and
+          ``</think>`` in thinking mode after the last user turn and nothing otherwise (469, 494-508); the header is
+          written only after a user, developer or later system turn, or a final assistant one (526-571), never between
+          two assistant turns.
+        - V3.2 (``deepseek_v32_encoding.py``): after a final assistant turn when the generation prompt is asked
+          for, ``<｜Assistant｜>`` and ``<think>`` in thinking mode, ``</think>`` in chat mode (284-289). An assistant
+          turn is ``{reasoning}{content}{tool_calls}<｜end▁of▁sentence｜>`` (45), its reasoning followed by
+          ``</think>`` in thinking mode after the last user turn (256-268, which refuses such a turn with neither
+          reasoning nor calls).
+        - V4 (``deepseek_v4_encoding.py``): the header follows a user, developer or system turn only (418-431), so its
+          rendering extends the prompt and the turn is read as before.
+
+        There the turn is what follows the request's conversation rendered without a generation prompt, which both the
+        prompt and the rendering must begin with, and the header is what the prompt adds to it. The turn must fit the
+        header (``check_the_turn_fits_the_header``). A template's rendering is never read this way."""
         if rendered.startswith(prompt):
             return prompt, rendered[len(prompt) :]
         if self.renderer.prompt_encoder is not None and messages and messages[-1].get("role") == "assistant":
             conversation = self.chat(messages, kwargs, generation_prompt=False)
             if prompt.startswith(conversation) and rendered.startswith(conversation):
-                return conversation, rendered[len(conversation) :]
+                turn = rendered[len(conversation) :]
+                self.check_the_turn_fits_the_header(prompt[len(conversation) :], turn)
+                return conversation, turn
         raise ValueError(
             "the template does not extend the generation prompt when the turn is appended; "
             "the round trip is lossy for this case"
         )
+
+    def check_the_turn_fits_the_header(self, header: str, turn: str) -> None:
+        """The turn read after a final assistant turn is rendered with no header, so it must continue the header the
+        engine generates after: a header that opens the reasoning (ends with the encoder's ``thinking_start_token``)
+        takes a turn that does not open it again; any other header (the encoders end it with ``thinking_end_token``)
+        takes a turn with no reasoning, so neither token may appear in it. Otherwise the recorded output would hold an
+        opener or a closer the engine never writes there; the case is refused."""
+        module = self.renderer.prompt_encoder.module
+        opener = getattr(module, "thinking_start_token", "<think>")
+        closer = getattr(module, "thinking_end_token", "</think>")
+        if header.endswith(opener):
+            if turn.startswith(opener):
+                raise ValueError(
+                    f"the turn appended to a final assistant turn opens its reasoning with {opener!r}, which the "
+                    "generation prompt already holds; the round trip is lossy for this case"
+                )
+        elif opener in turn or closer in turn:
+            raise ValueError(
+                f"the turn appended to a final assistant turn holds {opener!r} or {closer!r} after a generation prompt "
+                "that does not open the reasoning; the round trip is lossy for this case"
+            )
 
     def check_no_stop_id_in_the_message(self, assistant: dict) -> None:
         """No string of the message, as the template gets it, may hold a stop id.
