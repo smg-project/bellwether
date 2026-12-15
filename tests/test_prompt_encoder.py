@@ -736,6 +736,10 @@ def test_the_round_trip_records_the_turn_after_a_request_that_ends_on_an_assista
     assert output.text == text and output.end_of_turn["stop_id"] == 2
 
 
+# The toy's line that writes an assistant's reasoning, as the engine's copy has it.
+REASONING_LINE = "text += f\"{opening}{message.get('reasoning_content') or ''}</think>\""
+
+
 def with_engine_copy(checkpoint: pathlib.Path, monkeypatch, source: str) -> None:
     """The engine's copy of the toy replaced by ``source``, pinned anew."""
     engine = engine_copy_of(checkpoint)
@@ -768,7 +772,31 @@ def with_engine_copy(checkpoint: pathlib.Path, monkeypatch, source: str) -> None
             ('opening = "" if follows_assistant else "<think>"', 'opening = "<think>"'),
             {"thinking": True},
             {"reasoning_content": "It is Paris.", "content": "Paris."},
-            "opens its reasoning",
+            "does not close the reasoning",
+        ),
+        # The appended turn opens the reasoning again after leading whitespace.
+        (
+            (
+                'opening = "" if follows_assistant else "<think>"',
+                'opening = "\\n<think>" if follows_assistant else "<think>"',
+            ),
+            {"thinking": True},
+            {"reasoning_content": "It is Paris.", "content": "Paris."},
+            "does not close the reasoning",
+        ),
+        # The appended turn closes the reasoning twice.
+        (
+            (REASONING_LINE, REASONING_LINE + ' + ("</think>" if follows_assistant else "")'),
+            {"thinking": True},
+            {"reasoning_content": "It is Paris.", "content": "Paris."},
+            "does not close the reasoning",
+        ),
+        # The appended turn holds an opener after a header that does not open the reasoning.
+        (
+            ("text += content\n", 'text += content + ("<think>" if follows_assistant else "")\n'),
+            {},
+            {"content": "Paris."},
+            "does not open the reasoning",
         ),
         # The appended turn holds reasoning after a header that does not open it.
         (

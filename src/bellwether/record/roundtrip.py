@@ -265,13 +265,13 @@ class RoundtripOracle:
           ``</think>`` in thinking mode after the last user turn and nothing otherwise (469, 494-508); the header is
           written only after a user, developer or later system turn, or a final assistant one (526-571), never between
           two assistant turns.
-        - V3.2 (``deepseek_v32_encoding.py``): after a final assistant turn when the generation prompt is asked
-          for, ``<｜Assistant｜>`` and ``<think>`` in thinking mode, ``</think>`` in chat mode (284-289). An assistant
-          turn is ``{reasoning}{content}{tool_calls}<｜end▁of▁sentence｜>`` (45), its reasoning followed by
-          ``</think>`` in thinking mode after the last user turn (256-268, which refuses such a turn with neither
-          reasoning nor calls).
-        - V4 (``deepseek_v4_encoding.py``): the header follows a user, developer or system turn only (418-431), so its
-          rendering extends the prompt and the turn is read as before.
+        - V3.2 (``vllm/tokenizers/deepseek_v32_encoding.py``): after a final assistant turn when the generation
+          prompt is asked for, ``<｜Assistant｜>`` and ``<think>`` in thinking mode, ``</think>`` in chat mode
+          (284-289). An assistant turn is ``{reasoning}{content}{tool_calls}<｜end▁of▁sentence｜>`` (45), its
+          reasoning followed by ``</think>`` in thinking mode after the last user turn (256-268, which refuses such a
+          turn with neither reasoning nor calls).
+        - V4 (``vllm/tokenizers/deepseek_v4_encoding.py``): the header follows a user, developer or system turn only
+          (418-431), so its rendering extends the prompt and the turn is read as before.
 
         There the turn is what follows the request's conversation rendered without a generation prompt, which both the
         prompt and the rendering must begin with, and the header is what the prompt adds to it. The turn must fit the
@@ -292,17 +292,19 @@ class RoundtripOracle:
     def check_the_turn_fits_the_header(self, header: str, turn: str) -> None:
         """The turn read after a final assistant turn is rendered with no header, so it must continue the header the
         engine generates after: a header that opens the reasoning (ends with the encoder's ``thinking_start_token``)
-        takes a turn that does not open it again; any other header (the encoders end it with ``thinking_end_token``)
+        takes a turn that closes it once (one ``thinking_end_token``) and does not open it again before that; any other
+        header (the encoders end it with ``thinking_end_token``)
         takes a turn with no reasoning, so neither token may appear in it. Otherwise the recorded output would hold an
         opener or a closer the engine never writes there; the case is refused."""
         module = self.renderer.prompt_encoder.module
         opener = getattr(module, "thinking_start_token", "<think>")
         closer = getattr(module, "thinking_end_token", "</think>")
         if header.endswith(opener):
-            if turn.startswith(opener):
+            if turn.count(closer) != 1 or opener in turn[: turn.find(closer)]:
                 raise ValueError(
-                    f"the turn appended to a final assistant turn opens its reasoning with {opener!r}, which the "
-                    "generation prompt already holds; the round trip is lossy for this case"
+                    f"the turn appended to a final assistant turn does not close the reasoning the generation prompt "
+                    f"opens with exactly one {closer!r} and no {opener!r} before it; the round trip is lossy for this "
+                    "case"
                 )
         elif opener in turn or closer in turn:
             raise ValueError(
