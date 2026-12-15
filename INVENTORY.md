@@ -913,7 +913,7 @@ Each checkpoint group is recorded once, by its primary, for every checkpoint tha
 | [zwz2-9b](fixtures/zwz2-9b/sets.toml) | inclusionAI/ZwZ2-9B @ de52e729 | 2 | 2 | 23 | 19 | 10 | hand-written |
 | all | | 1397 | | 365658769 | 271698497 | 108736047 | |
 
-122 more groups (190 checkpoints) have a manifest and nothing recorded yet.
+123 more groups (191 checkpoints) have a manifest and nothing recorded yet.
 
 ### Corpus
 

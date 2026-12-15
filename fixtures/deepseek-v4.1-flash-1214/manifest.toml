@@ -1,0 +1,11 @@
+model    = "deepseek-ai/DeepSeek-V4.1-Flash-1214"
+revision = "1589ebaad349c28fa53ee02584ff0b48c1728522"
+tier     = 2
+encoder  = "deepseek_v41"
+
+[inputs]  # sha256 of each oracle input; a JSON file in bellwether.inputs.NARROWED over its fields only
+"chat_template.jinja"   = "fdcec095c496ddd4f7bf5272d906814a2f59c781a9a5075feefa6eae337b9910"
+"config.json"           = "a2728d45c7766b9a1f0c0fc278f93c7f2c9f9a9e83b8ff575aea04727dad26aa"
+"encoding/encoding.py"  = "bd194ea0bb5f65f0ceb16d9c7264edcc78e7abfee39b3722d943813626c5487f"
+"tokenizer.json"        = "c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b"
+"tokenizer_config.json" = "6ac8c8dc065ed118161d02dd532749ae3f52c243deac27872134fae2f50d8547"
