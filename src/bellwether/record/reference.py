@@ -226,11 +226,18 @@ class HfTemplateOracle:
     def engine_kwargs(self, request: dict, kwargs: dict) -> dict:
         """The template ``kwargs`` of ``request`` as the engine's server hands them to the checkpoint's class: rewritten
         by the engine's own renderer for the checkpoint when it has one (Kimi K3's, ``vendor.kimi_k3_kwargs``, which
-        reads the request's top-level ``reasoning_effort`` too), as given for every other checkpoint."""
+        reads the request's top-level ``reasoning_effort`` too); for a prompt encoder, with the request's top-level
+        effort and generation-prompt flags laid over them (``vendor.encoder_kwargs``); as given for every other
+        checkpoint."""
         if self.engine_renderer == "kimi_k3":
             return vendor.kimi_k3_kwargs(kwargs, request.get("reasoning_effort"))
         if self.prompt_encoder is not None:
-            return vendor.encoder_kwargs(kwargs, request.get("reasoning_effort"))
+            continue_final = bool(request.get("continue_final_message", False))
+            flags = {
+                "add_generation_prompt": bool(request.get("add_generation_prompt", not continue_final)),
+                "continue_final_message": continue_final,
+            }
+            return vendor.encoder_kwargs(kwargs, request.get("reasoning_effort"), flags)
         return kwargs
 
     def for_template(self, messages: list[dict], tools: list | None) -> list[dict]:

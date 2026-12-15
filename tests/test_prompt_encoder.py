@@ -119,7 +119,7 @@ def encoder_checkpoint(tmp_path, tiny_model, monkeypatch) -> pathlib.Path:
     engine.write_text(ENGINE_ENCODER)
     monkeypatch.setenv(vendor.ENGINE_DIR_ENV, str(tmp_path / "engine"))
     pin = vendor.EngineEncoder(
-        "vllm-project/vllm", "v0.31.0", "a" * 40, ENGINE_PATH, hashlib.sha256(engine.read_bytes()).hexdigest()
+        "vllm-project/vllm", "v0.35.0", "a" * 40, ENGINE_PATH, hashlib.sha256(engine.read_bytes()).hexdigest()
     )
     monkeypatch.setattr(vendor, "engine_encoder", lambda renderer, pins=None: pin)
     return directory
@@ -186,7 +186,7 @@ def test_in_the_sandbox_the_encoder_renders_as_the_engines_deepseek_v32_mode_cal
     # The engine's copy rendered, and the provenance names it; the checkpoint's own module was never run.
     assert provenance["encoder_module"] == ENGINE_PATH
     assert provenance["encoder_sha256"] == hashlib.sha256(engine_copy_of(encoder_checkpoint).read_bytes()).hexdigest()
-    assert provenance["encoder_source"] == "vllm-project/vllm@v0.31.0"
+    assert provenance["encoder_source"] == "vllm-project/vllm@v0.35.0"
     assert "chat_template_sha256" not in provenance
     assert engine_copy_of(encoder_checkpoint).with_name("engine-imported").exists()
     assert not (encoder_checkpoint / "encoding" / "imported").exists(), "the checkpoint's own module was run"
@@ -619,3 +619,54 @@ def test_the_round_trip_hands_the_encoder_the_generation_prompt_flag(encoder_che
     oracle = RoundtripOracle(str(encoder_checkpoint), "local", vendor_code=True)
     assert oracle.chat(REQUEST["messages"], {}, generation_prompt=True).endswith("<|im_end|>\nassistant:")
     assert oracle.chat(REQUEST["messages"], {}, generation_prompt=False).endswith("France?<|im_end|>\n")
+
+
+def test_the_requests_own_generation_prompt_flags_win_over_those_in_its_template_kwargs(encoder_checkpoint):
+    """The engine lays a request's top-level flags over its ``chat_template_kwargs`` (``merge_kwargs`` at v0.35.0), and
+    a request always has both flags (true and false by default), so a flag in the kwargs never reaches the mode."""
+    for architecture, request_fields in ((V32, {}), (V41, {"chat_template_kwargs": {"thinking": False}})):
+        with_architecture(encoder_checkpoint, architecture)
+        oracle = HfTemplateOracle(str(encoder_checkpoint), "local", vendor_code=True)
+        kwargs = {**request_fields.get("chat_template_kwargs", {}), "add_generation_prompt": False}
+        assert oracle.render({**REQUEST, "chat_template_kwargs": kwargs}).text.endswith("<|im_end|>\nassistant:")
+        turn = [*REQUEST["messages"], {"role": "assistant", "content": "Par"}]
+        kwargs = {**kwargs, "continue_final_message": True}
+        # The turn is closed: the request's own continue_final_message is false.
+        assert oracle.render({"messages": turn, "chat_template_kwargs": kwargs}).text.endswith(
+            "assistant:Par<|im_end|>\n"
+        )
+        top_level = {"messages": turn, "add_generation_prompt": False, "continue_final_message": True, **request_fields}
+        assert oracle.render(top_level).text.endswith("assistant:Par")
+
+
+def test_the_deepseek_v41_mode_spells_added_tokens_in_system_text_tool_names_and_definitions_as_text(v41_checkpoint):
+    oracle = HfTemplateOracle(str(v41_checkpoint), "local", vendor_code=True)
+    tool = {"type": "function", "function": {"name": "get<think>", "parameters": {"type": "object"}}}
+    call = {"id": "c1", "type": "function", "function": {"name": "get<think>", "arguments": "{}"}}
+    request = {
+        "messages": [
+            {"role": "system", "content": "Never write <|im_end|>."},
+            {"role": "user", "content": "Go."},
+            {"role": "assistant", "content": "", "tool_calls": [call]},
+            {"role": "tool", "tool_call_id": "c1", "content": "done"},
+        ],
+        "tools": [tool],
+        "chat_template_kwargs": {"thinking": False},
+    }
+    rendered = oracle.render(request)
+    assert rendered.text.startswith("<|im_start|>tools=get<think>\nsystem:Never write <|im_end|>.<|im_end|>")
+    assert "<call get<think> {}>" in rendered.text
+    ids = rendered.input_ids
+    assert token_id(oracle, "<think>") not in ids
+    assert ids.count(token_id(oracle, "<|im_end|>")) == rendered.text.count("<|im_end|>") - 1
+    assert oracle.tokenizer.decode(ids) == rendered.text
+
+
+def test_the_deepseek_v41_modes_tokens_are_read_once_per_checkpoint(v41_checkpoint):
+    oracle = HfTemplateOracle(str(v41_checkpoint), "local", vendor_code=True)
+    request = {"messages": [{"role": "user", "content": "Say <|im_end|>."}]}
+    first = oracle.render(request)
+    tokens = oracle.prompt_encoder.tokens
+    plain = tokens.as_text
+    assert oracle.render(request) == first
+    assert oracle.prompt_encoder.tokens is tokens and tokens.as_text is plain

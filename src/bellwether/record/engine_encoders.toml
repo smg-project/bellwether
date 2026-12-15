@@ -5,6 +5,9 @@
 # checks the sha256 of its bytes and stages it into the run image, where `record.vendor.prompt_encoder` loads it in
 # place of the checkpoint's module (docs/benchmark-sets.md, "Running vendor code"). Each sha256 was checked against
 # GitHub's blob id when the file was read. Re-read at each new engine pin; the diff of this file is the review.
+# Moving the pin leaves the groups recorded under the old one as they are: nothing compares a line's
+# `encoder_source` with this file and `sets.toml` holds content hashes only, so their lines pass every check until
+# the groups (`encoder = ` in their manifests) are recorded again.
 
 schema_version = 1
 
