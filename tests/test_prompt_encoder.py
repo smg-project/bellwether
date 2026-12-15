@@ -45,10 +45,14 @@ def encode_messages(
     drop_thinking=True,
     reasoning_effort=None,
     image_order=None,
-    add_generation_prompt=True,
+    add_generation_prompt=None,
     continue_final_message=False,
 ):
     assert thinking_mode in ("chat", "thinking"), thinking_mode
+    # Called without the flag (the V4 mode), the header follows a final turn that is not the assistant's, as before
+    # v0.35.0; called with it (the V3.2 and V4.1 modes), it follows any final turn, the assistant's included.
+    if add_generation_prompt is None:
+        add_generation_prompt = messages[-1]["role"] != "assistant"
     if continue_final_message:
         assert messages[-1]["role"] == "assistant", "continue_final_message needs a final assistant message"
         add_generation_prompt = False
@@ -64,11 +68,16 @@ def encode_messages(
         content = message.get("content") or ""
         if message["role"] == "system" and not content:
             continue
-        text += f"{message['role']}:"
+        # As the DeepSeek encoders: the assistant's header opens its turn after any other turn; an assistant turn
+        # right after another opens with no header (and no ``<think>``, which the header carries).
+        follows_assistant = message["role"] == "assistant" and index > 0 and messages[index - 1]["role"] == "assistant"
+        if not follows_assistant:
+            text += f"{message['role']}:"
         # As V3.2's encoder: in thinking mode the turns after the last user turn keep their reasoning, the earlier
         # ones only when nothing is dropped.
         if message["role"] == "assistant" and thinking_mode == "thinking" and (index > last_user or not drop_thinking):
-            text += f"<think>{message.get('reasoning_content') or ''}</think>"
+            opening = "" if follows_assistant else "<think>"
+            text += f"{opening}{message.get('reasoning_content') or ''}</think>"
         text += content
         for call in message.get("tool_calls") or []:
             arguments = call["function"]["arguments"]  # the JSON string, decoded here, or the object itself
@@ -77,7 +86,7 @@ def encode_messages(
         if continue_final_message and index == len(messages) - 1:
             return text  # the final assistant turn left open
         text += "<|im_end|>\\n"
-    if messages[-1]["role"] != "assistant" and add_generation_prompt:
+    if add_generation_prompt:
         text += "assistant:" + ("<think>" if thinking_mode == "thinking" else "")
     return text
 """
@@ -631,9 +640,9 @@ def test_the_requests_own_generation_prompt_flags_win_over_those_in_its_template
         assert oracle.render({**REQUEST, "chat_template_kwargs": kwargs}).text.endswith("<|im_end|>\nassistant:")
         turn = [*REQUEST["messages"], {"role": "assistant", "content": "Par"}]
         kwargs = {**kwargs, "continue_final_message": True}
-        # The turn is closed: the request's own continue_final_message is false.
+        # The turn is closed and the header follows: the request's own flags are false and true.
         assert oracle.render({"messages": turn, "chat_template_kwargs": kwargs}).text.endswith(
-            "assistant:Par<|im_end|>\n"
+            "assistant:Par<|im_end|>\nassistant:"
         )
         top_level = {"messages": turn, "add_generation_prompt": False, "continue_final_message": True, **request_fields}
         assert oracle.render(top_level).text.endswith("assistant:Par")
@@ -670,3 +679,29 @@ def test_the_deepseek_v41_modes_tokens_are_read_once_per_checkpoint(v41_checkpoi
     plain = tokens.as_text
     assert oracle.render(request) == first
     assert oracle.prompt_encoder.tokens is tokens and tokens.as_text is plain
+
+
+@pytest.mark.parametrize(
+    ("architecture", "kwargs", "reasoning", "text"),
+    [
+        (V32, {}, None, "Paris."),
+        (V32, {"thinking": True}, "It is Paris.", "It is Paris.</think>Paris."),
+        (V41, {"thinking": False}, None, "Paris."),
+    ],
+)
+def test_the_round_trip_records_the_turn_after_a_request_that_ends_on_an_assistant_turn(
+    encoder_checkpoint, architecture, kwargs, reasoning, text
+):
+    """At v0.35.0 the V3.2 and V4.1 encoders write the generation prompt after a final assistant turn too, and no
+    header between two assistant turns, so the request with the turn appended does not begin with the prompt. The
+    output is what the engine writes after the generation prompt: the appended turn as the encoder renders it."""
+    with_architecture(encoder_checkpoint, architecture)
+    oracle = RoundtripOracle(str(encoder_checkpoint), "local", vendor_code=True)
+    history = [*REQUEST["messages"], {"role": "assistant", "content": "Let me think."}]
+    request = {"messages": history, "chat_template_kwargs": kwargs}
+    assert oracle.chat(history, kwargs, generation_prompt=True).endswith(
+        "Let me think.<|im_end|>\nassistant:" + ("<think>" if kwargs.get("thinking") else "")
+    )
+    message = {"role": "assistant", "content": "Paris.", **({"reasoning_content": reasoning} if reasoning else {})}
+    output = oracle.render_output(request, message)
+    assert output.text == text and output.end_of_turn["stop_id"] == 2

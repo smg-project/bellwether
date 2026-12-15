@@ -171,16 +171,19 @@ class RoundtripOracle:
         self.check_every_argument_is_rendered(messages, kwargs, message, rendered)
         self.check_every_argument_keeps_its_type(messages, kwargs, request.get("tools"), message, rendered)
         self.check_every_string_keeps_its_quotes(messages, kwargs, message, rendered)
-        if not rendered.startswith(prompt):
-            raise ValueError(
-                "the template does not extend the generation prompt when the turn is appended; "
-                "the round trip is lossy for this case"
-            )
-        turn = rendered[len(prompt) :]
+        # What the engine writes after the generation prompt (``turn_after_the_prompt``), and the request's
+        # conversation the rendering begins with.
+        conversation, turn = self.turn_after_the_prompt(messages, kwargs, prompt, rendered)
         self.check_no_content_is_stringified(message, turn, kwargs.get("tools"))
         cut = stop_in_turn(self.tokenizer, turn, self.stop_ids)
         if cut is None:
             continued = self.render_next_message(messages, assistant, message, kwargs)
+            if conversation != prompt:
+                if not continued.startswith(conversation):
+                    raise ValueError(
+                        "the encoder renders the conversation before the turn otherwise with a next message"
+                    )
+                rendered, continued = prompt + turn, prompt + continued[len(conversation) :]
             cut = stop_at_next_message(self.tokenizer, prompt, rendered, continued, self.stop_ids)
         if cut.after.strip():
             name = self.tokenizer.convert_ids_to_tokens(cut.stop_id)
@@ -242,6 +245,28 @@ class RoundtripOracle:
                 add_generation_prompt=generation_prompt,
                 **kwargs,
             )
+
+    def turn_after_the_prompt(self, messages: list, kwargs: dict, prompt: str, rendered: str) -> tuple[str, str]:
+        """What precedes the turn in ``rendered`` (the conversation with the turn appended), and the turn: the text the
+        engine writes after the generation ``prompt``.
+
+        Through a template, and through a prompt encoder whose rendering extends the prompt, the turn is what follows
+        the prompt, and anything else is refused, as before. A prompt encoder of the engine's (the DeepSeek V3.2 and
+        V4.1 copies at v0.35.0) writes the assistant's header, which is the generation prompt, after a final assistant
+        turn too, while an assistant turn that follows another opens with no header; so for a request that ends on an
+        assistant turn the rendering does not begin with the prompt. There the turn is what follows the request's
+        conversation rendered without a generation prompt, which both the prompt and the rendering must begin with:
+        the engine writes it after the prompt. A template's rendering is never read this way."""
+        if rendered.startswith(prompt):
+            return prompt, rendered[len(prompt) :]
+        if self.renderer.prompt_encoder is not None and messages and messages[-1].get("role") == "assistant":
+            conversation = self.chat(messages, kwargs, generation_prompt=False)
+            if prompt.startswith(conversation) and rendered.startswith(conversation):
+                return conversation, rendered[len(conversation) :]
+        raise ValueError(
+            "the template does not extend the generation prompt when the turn is appended; "
+            "the round trip is lossy for this case"
+        )
 
     def check_no_stop_id_in_the_message(self, assistant: dict) -> None:
         """No string of the message, as the template gets it, may hold a stop id.
