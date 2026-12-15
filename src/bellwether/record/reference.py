@@ -145,7 +145,9 @@ class HfTemplateOracle:
         # The engine's copy of the prompt encoder for a checkpoint that ships one in place of a template (DeepSeek
         # V3.2's, V4's): loaded in the sandbox only, called as the engine's tokenizer mode for the architecture calls
         # it; None otherwise.
-        self.prompt_encoder = vendor.prompt_encoder(model, revision, self.engine_renderer) if vendor_code else None
+        self.prompt_encoder = (
+            vendor.prompt_encoder(model, revision, self.engine_renderer, self.tokenizer) if vendor_code else None
+        )
         if not vendor_code:
             directory = checkpoint_dir(model, revision)
             if vendor_encoder(directory) is not None or encoder_architecture(directory):
@@ -200,10 +202,9 @@ class HfTemplateOracle:
         }
         kwargs = self.engine_kwargs(request, kwargs)
         if self.prompt_encoder is not None:
-            # The encoder renders the request as sent and the mode encodes its text with no special tokens added.
-            text = self.prompt_encoder.render(request["messages"], tools, kwargs)
-            ids = self.tokenizer.encode(text, add_special_tokens=False)
-            return Rendered([int(i) for i in ids], text, "string", "as-written", "encoder")
+            # The encoder renders the request as sent and the ids are those the mode gives (``PromptEncoder.encode``).
+            text, ids = self.prompt_encoder.encode(request["messages"], tools, kwargs)
+            return Rendered(ids, text, "string", "as-written", "encoder")
         content_format = self.content_format(tools)
         messages = self.for_template(request["messages"], tools)
         # The template the engine's server resolves for this request, handed over explicitly: the processor's for a
@@ -225,11 +226,18 @@ class HfTemplateOracle:
     def engine_kwargs(self, request: dict, kwargs: dict) -> dict:
         """The template ``kwargs`` of ``request`` as the engine's server hands them to the checkpoint's class: rewritten
         by the engine's own renderer for the checkpoint when it has one (Kimi K3's, ``vendor.kimi_k3_kwargs``, which
-        reads the request's top-level ``reasoning_effort`` too), as given for every other checkpoint."""
+        reads the request's top-level ``reasoning_effort`` too); for a prompt encoder, with the request's top-level
+        effort and generation-prompt flags laid over them (``vendor.encoder_kwargs``); as given for every other
+        checkpoint."""
         if self.engine_renderer == "kimi_k3":
             return vendor.kimi_k3_kwargs(kwargs, request.get("reasoning_effort"))
         if self.prompt_encoder is not None:
-            return vendor.encoder_kwargs(kwargs, request.get("reasoning_effort"))
+            continue_final = bool(request.get("continue_final_message", False))
+            flags = {
+                "add_generation_prompt": bool(request.get("add_generation_prompt", not continue_final)),
+                "continue_final_message": continue_final,
+            }
+            return vendor.encoder_kwargs(kwargs, request.get("reasoning_effort"), flags)
         return kwargs
 
     def for_template(self, messages: list[dict], tools: list | None) -> list[dict]:

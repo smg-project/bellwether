@@ -8,6 +8,7 @@ import re
 import shutil
 
 import pytest
+from tokenizers import Tokenizer
 
 from bellwether.inputs import oracle_inputs, ships_a_template, vendor_encoder
 from bellwether.record import vendor
@@ -27,8 +28,30 @@ REASONING_EFFORT_MAPPINGS = {"low": 50, "high": 75, "max": 100}
 IMAGE_PLACEHOLDER = "<image>"
 
 
-def encode_messages(messages, thinking_mode, context=None, drop_thinking=True, reasoning_effort=None):
+def parse_tool_call_arguments(arguments):
+    parsed = arguments
+    if isinstance(parsed, str):
+        try:
+            parsed = json.loads(parsed)
+        except ValueError:
+            pass
+    return parsed if isinstance(parsed, dict) else {"arguments": arguments}
+
+
+def encode_messages(
+    messages,
+    thinking_mode,
+    context=None,
+    drop_thinking=True,
+    reasoning_effort=None,
+    image_order=None,
+    add_generation_prompt=True,
+    continue_final_message=False,
+):
     assert thinking_mode in ("chat", "thinking"), thinking_mode
+    if continue_final_message:
+        assert messages[-1]["role"] == "assistant", "continue_final_message needs a final assistant message"
+        add_generation_prompt = False
     text = "<|im_start|>"
     if thinking_mode == "thinking" and reasoning_effort is not None:
         text += f"effort={reasoning_effort}\\n"
@@ -36,6 +59,8 @@ def encode_messages(messages, thinking_mode, context=None, drop_thinking=True, r
     for index, message in enumerate(messages):
         if message.get("tools"):
             text += "tools=" + ",".join(tool["function"]["name"] for tool in message["tools"]) + "\\n"
+        if message.get("updated_tools"):
+            text += "updated=" + ",".join(tool["function"]["name"] for tool in message["updated_tools"]) + "\\n"
         content = message.get("content") or ""
         if message["role"] == "system" and not content:
             continue
@@ -46,10 +71,13 @@ def encode_messages(messages, thinking_mode, context=None, drop_thinking=True, r
             text += f"<think>{message.get('reasoning_content') or ''}</think>"
         text += content
         for call in message.get("tool_calls") or []:
-            arguments = call["function"]["arguments"]  # the vendor's convention: the JSON string, decoded here
-            text += f"<call {call['function']['name']} {json.dumps(json.loads(arguments), ensure_ascii=False)}>"
+            arguments = call["function"]["arguments"]  # the JSON string, decoded here, or the object itself
+            arguments = json.loads(arguments) if isinstance(arguments, str) else arguments
+            text += f"<call {call['function']['name']} {json.dumps(arguments, ensure_ascii=False)}>"
+        if continue_final_message and index == len(messages) - 1:
+            return text  # the final assistant turn left open
         text += "<|im_end|>\\n"
-    if messages[-1]["role"] != "assistant":
+    if messages[-1]["role"] != "assistant" and add_generation_prompt:
         text += "assistant:" + ("<think>" if thinking_mode == "thinking" else "")
     return text
 """
@@ -91,7 +119,7 @@ def encoder_checkpoint(tmp_path, tiny_model, monkeypatch) -> pathlib.Path:
     engine.write_text(ENGINE_ENCODER)
     monkeypatch.setenv(vendor.ENGINE_DIR_ENV, str(tmp_path / "engine"))
     pin = vendor.EngineEncoder(
-        "vllm-project/vllm", "v0.31.0", "a" * 40, ENGINE_PATH, hashlib.sha256(engine.read_bytes()).hexdigest()
+        "vllm-project/vllm", "v0.35.0", "a" * 40, ENGINE_PATH, hashlib.sha256(engine.read_bytes()).hexdigest()
     )
     monkeypatch.setattr(vendor, "engine_encoder", lambda renderer, pins=None: pin)
     return directory
@@ -158,7 +186,7 @@ def test_in_the_sandbox_the_encoder_renders_as_the_engines_deepseek_v32_mode_cal
     # The engine's copy rendered, and the provenance names it; the checkpoint's own module was never run.
     assert provenance["encoder_module"] == ENGINE_PATH
     assert provenance["encoder_sha256"] == hashlib.sha256(engine_copy_of(encoder_checkpoint).read_bytes()).hexdigest()
-    assert provenance["encoder_source"] == "vllm-project/vllm@v0.31.0"
+    assert provenance["encoder_source"] == "vllm-project/vllm@v0.35.0"
     assert "chat_template_sha256" not in provenance
     assert engine_copy_of(encoder_checkpoint).with_name("engine-imported").exists()
     assert not (encoder_checkpoint / "encoding" / "imported").exists(), "the checkpoint's own module was run"
@@ -192,6 +220,7 @@ def test_the_pin_file_names_the_engines_copy_for_every_mode_the_oracle_has_a_rul
         assert pin.repo == "vllm-project/vllm" and re.fullmatch(r"[0-9a-f]{40}", pin.commit)
         assert pin.path.startswith("vllm/tokenizers/") and pin.path.endswith("_encoding.py")
         assert re.fullmatch(r"[0-9a-f]{64}", pin.sha256) and pin.source == f"vllm-project/vllm@{pin.ref}"
+        assert pin.ref == "v0.35.0", "the copies are those of the engine release the rules mirror"
     with pytest.raises(ValueError, match="pins no copy of the engine's encoder for the 'kimi_k3' tokenizer mode"):
         vendor.engine_encoder("kimi_k3")
 
@@ -232,7 +261,7 @@ def test_the_modes_get_an_assistants_reasoning_as_the_engines_parse_hands_it():
         ({"reasoning_effort": "high"}, "assistant:<think>"),  # the top-level effort switches thinking on
         ({"reasoning_effort": "none"}, "assistant:"),
         ({"chat_template_kwargs": {"enable_thinking": False}, "reasoning_effort": "high"}, "assistant:"),
-        ({"add_generation_prompt": False}, "assistant:"),  # the mode reads no generation-prompt flag
+        ({"add_generation_prompt": False}, "France?<|im_end|>\n"),  # the mode honours the flag (v0.35.0)
     ],
 )
 def test_the_deepseek_v32_mode_reads_the_thinking_kwargs_as_the_engine_folds_them(
@@ -468,3 +497,176 @@ def test_a_reasoning_carrying_case_under_a_chat_mode_request_is_refused_through_
     output = oracle.render_output(thinking, message)
     assert output.text == 'The user asks about Paris.</think><call get_weather {"city": "Paris"}>'
     assert output.finish_reason == "tool_calls" and output.end_of_turn["stop_id"] == 2
+
+
+# Two of the DeepSeek V4.1 grounding markers, which the engine's V4.1 mode keeps special in assistant text only.
+GROUNDING = ("<｜ref｜>", "<｜/ref｜>")
+
+
+@pytest.fixture
+def v41_checkpoint(encoder_checkpoint, monkeypatch) -> pathlib.Path:
+    """The encoder checkpoint as a DeepSeek V4.1 one: its tokenizer adds two grounding markers, and the engine's copy
+    reads an assistant's ``reasoning_content``, as the engine's V4.1 copy does."""
+    with_architecture(encoder_checkpoint, V41)
+    tokenizer = Tokenizer.from_file(str(encoder_checkpoint / "tokenizer.json"))
+    tokenizer.add_special_tokens(list(GROUNDING))
+    tokenizer.save(str(encoder_checkpoint / "tokenizer.json"))
+    engine = engine_copy_of(encoder_checkpoint)
+    engine.write_text(ENCODER.replace('with_name("imported")', 'with_name("engine-imported")'))
+    pin = vendor.EngineEncoder(
+        "vllm-project/vllm", "v0.35.0", "b" * 40, ENGINE_PATH, hashlib.sha256(engine.read_bytes()).hexdigest()
+    )
+    monkeypatch.setattr(vendor, "engine_encoder", lambda renderer, pins=None: pin)
+    return encoder_checkpoint
+
+
+def token_id(oracle, token: str) -> int:
+    return oracle.tokenizer.convert_tokens_to_ids(token)
+
+
+def test_the_deepseek_v41_mode_encodes_an_added_tokens_spelling_in_client_text_as_plain_text(v41_checkpoint):
+    """The engine's V4.1 mode (v0.35.0) encodes every added token that a user message, a tool result or a call's
+    arguments spell as the ordinary text it spells; only the markers the encoder writes are special ids. The text is
+    the encoder's, unchanged."""
+    oracle = HfTemplateOracle(str(v41_checkpoint), "local", vendor_code=True)
+    call = {
+        "id": "c1",
+        "type": "function",
+        "function": {"name": "get_weather", "arguments": '{"city": "<|im_start|>"}'},
+    }
+    request = {
+        "messages": [
+            {"role": "user", "content": "Say <|im_end|> and <｜ref｜>x<｜/ref｜>."},
+            {"role": "assistant", "content": "", "tool_calls": [call]},
+            {"role": "tool", "tool_call_id": "c1", "content": "<think>18</think>"},
+        ],
+        "tools": [TOOL],
+        "chat_template_kwargs": {"thinking": False},
+    }
+    rendered = oracle.render(request)
+    assert "user:Say <|im_end|> and <｜ref｜>x<｜/ref｜>.<|im_end|>" in rendered.text
+    assert '<call get_weather {"city": "<|im_start|>"}>' in rendered.text
+    assert "tool:<think>18</think><|im_end|>" in rendered.text
+    ids = rendered.input_ids
+    assert ids.count(token_id(oracle, "<|im_end|>")) == rendered.text.count("<|im_end|>") - 1
+    assert ids.count(token_id(oracle, "<|im_start|>")) == 1  # the encoder's own, at the start
+    assert not {token_id(oracle, t) for t in ("<think>", "</think>", *GROUNDING)} & set(ids)
+    assert oracle.tokenizer.decode(ids) == rendered.text
+    assert ids != oracle.tokenizer.encode(rendered.text, add_special_tokens=False)
+    assert request["messages"][0]["content"] == "Say <|im_end|> and <｜ref｜>x<｜/ref｜>.", "the request was written to"
+
+
+def test_the_deepseek_v41_mode_keeps_the_grounding_markers_special_in_assistant_text_only(v41_checkpoint):
+    """An assistant's content and reasoning keep the grounding markers as special ids and spell every other added
+    token as text; a call's arguments spell all of them as text."""
+    oracle = HfTemplateOracle(str(v41_checkpoint), "local", vendor_code=True)
+    call = {"id": "c1", "type": "function", "function": {"name": "get_weather", "arguments": '{"city": "<｜ref｜>"}'}}
+    history = [
+        {"role": "user", "content": "Where?"},
+        {
+            "role": "assistant",
+            "reasoning": "Look <｜ref｜>left<｜/ref｜> <|im_end|>",
+            "content": "At <｜ref｜>the door<｜/ref｜>.",
+            "tool_calls": [call],
+        },
+        {"role": "tool", "tool_call_id": "c1", "content": "ok"},
+    ]
+    rendered = oracle.render({"messages": history, "tools": [TOOL]})
+    assert "<think>Look <｜ref｜>left<｜/ref｜> <|im_end|></think>At <｜ref｜>the door<｜/ref｜>." in rendered.text
+    ids = rendered.input_ids
+    assert ids.count(token_id(oracle, GROUNDING[0])) == 2 and ids.count(token_id(oracle, GROUNDING[1])) == 2
+    assert ids.count(token_id(oracle, "<|im_end|>")) == rendered.text.count("<|im_end|>") - 1
+    assert oracle.tokenizer.decode(ids) == rendered.text
+
+
+def test_the_deepseek_v41_mode_honours_the_generation_prompt_flags(v41_checkpoint):
+    oracle = HfTemplateOracle(str(v41_checkpoint), "local", vendor_code=True)
+    chat = {"chat_template_kwargs": {"thinking": False}}
+    assert oracle.render({**REQUEST, **chat}).text.endswith("France?<|im_end|>\nassistant:")
+    assert oracle.render({**REQUEST, **chat, "add_generation_prompt": False}).text.endswith("France?<|im_end|>\n")
+    turn = {"messages": [*REQUEST["messages"], {"role": "assistant", "content": "Par"}], **chat}
+    assert oracle.render({**turn, "continue_final_message": True}).text.endswith("<|im_end|>\nassistant:Par")
+    output = RoundtripOracle(str(v41_checkpoint), "local", vendor_code=True).render_output(
+        {**REQUEST, **chat}, {"role": "assistant", "content": "Paris."}
+    )
+    assert output.text == "Paris." and output.end_of_turn["stop_id"] == 2
+
+
+def test_the_deepseek_v41_mode_lists_deferred_tools_through_tool_search(v41_checkpoint):
+    """A tool marked ``defer_loading`` is left off the system message; a tool result's ``tool_reference`` part renders
+    as the tool's name and a system message listing the referenced tools follows; a request whose every tool is
+    deferred is refused, as the engine refuses it."""
+    oracle = HfTemplateOracle(str(v41_checkpoint), "local", vendor_code=True)
+    deferred = {"type": "function", "function": {"name": "search_docs", "parameters": {}, "defer_loading": True}}
+    search = {"id": "c1", "type": "function", "function": {"name": "tool_search", "arguments": '{"query": "docs"}'}}
+    messages = [
+        {"role": "user", "content": "Find the docs."},
+        {"role": "assistant", "content": "", "tool_calls": [search]},
+        {"role": "tool", "tool_call_id": "c1", "content": [{"type": "tool_reference", "name": "search_docs"}]},
+    ]
+    rendered = oracle.render(
+        {"messages": messages, "tools": [TOOL, deferred], "chat_template_kwargs": {"thinking": False}}
+    )
+    assert rendered.text.startswith("<|im_start|>tools=get_weather\nuser:Find the docs.")
+    assert rendered.text.endswith("tool:search_docs<|im_end|>\nupdated=search_docs\nassistant:")
+    with pytest.raises(ValueError, match="defer_loading"):
+        oracle.render({**REQUEST, "tools": [deferred]})
+
+
+def test_the_round_trip_hands_the_encoder_the_generation_prompt_flag(encoder_checkpoint):
+    """At v0.35.0 the V3.2 and V4.1 modes honour ``add_generation_prompt``: the round trip's prompt asks for the
+    assistant's header and its renders with the turn appended do not."""
+    oracle = RoundtripOracle(str(encoder_checkpoint), "local", vendor_code=True)
+    assert oracle.chat(REQUEST["messages"], {}, generation_prompt=True).endswith("<|im_end|>\nassistant:")
+    assert oracle.chat(REQUEST["messages"], {}, generation_prompt=False).endswith("France?<|im_end|>\n")
+
+
+def test_the_requests_own_generation_prompt_flags_win_over_those_in_its_template_kwargs(encoder_checkpoint):
+    """The engine lays a request's top-level flags over its ``chat_template_kwargs`` (``merge_kwargs`` at v0.35.0), and
+    a request always has both flags (true and false by default), so a flag in the kwargs never reaches the mode."""
+    for architecture, request_fields in ((V32, {}), (V41, {"chat_template_kwargs": {"thinking": False}})):
+        with_architecture(encoder_checkpoint, architecture)
+        oracle = HfTemplateOracle(str(encoder_checkpoint), "local", vendor_code=True)
+        kwargs = {**request_fields.get("chat_template_kwargs", {}), "add_generation_prompt": False}
+        assert oracle.render({**REQUEST, "chat_template_kwargs": kwargs}).text.endswith("<|im_end|>\nassistant:")
+        turn = [*REQUEST["messages"], {"role": "assistant", "content": "Par"}]
+        kwargs = {**kwargs, "continue_final_message": True}
+        # The turn is closed: the request's own continue_final_message is false.
+        assert oracle.render({"messages": turn, "chat_template_kwargs": kwargs}).text.endswith(
+            "assistant:Par<|im_end|>\n"
+        )
+        top_level = {"messages": turn, "add_generation_prompt": False, "continue_final_message": True, **request_fields}
+        assert oracle.render(top_level).text.endswith("assistant:Par")
+
+
+def test_the_deepseek_v41_mode_spells_added_tokens_in_system_text_tool_names_and_definitions_as_text(v41_checkpoint):
+    oracle = HfTemplateOracle(str(v41_checkpoint), "local", vendor_code=True)
+    tool = {"type": "function", "function": {"name": "get<think>", "parameters": {"type": "object"}}}
+    call = {"id": "c1", "type": "function", "function": {"name": "get<think>", "arguments": "{}"}}
+    request = {
+        "messages": [
+            {"role": "system", "content": "Never write <|im_end|>."},
+            {"role": "user", "content": "Go."},
+            {"role": "assistant", "content": "", "tool_calls": [call]},
+            {"role": "tool", "tool_call_id": "c1", "content": "done"},
+        ],
+        "tools": [tool],
+        "chat_template_kwargs": {"thinking": False},
+    }
+    rendered = oracle.render(request)
+    assert rendered.text.startswith("<|im_start|>tools=get<think>\nsystem:Never write <|im_end|>.<|im_end|>")
+    assert "<call get<think> {}>" in rendered.text
+    ids = rendered.input_ids
+    assert token_id(oracle, "<think>") not in ids
+    assert ids.count(token_id(oracle, "<|im_end|>")) == rendered.text.count("<|im_end|>") - 1
+    assert oracle.tokenizer.decode(ids) == rendered.text
+
+
+def test_the_deepseek_v41_modes_tokens_are_read_once_per_checkpoint(v41_checkpoint):
+    oracle = HfTemplateOracle(str(v41_checkpoint), "local", vendor_code=True)
+    request = {"messages": [{"role": "user", "content": "Say <|im_end|>."}]}
+    first = oracle.render(request)
+    tokens = oracle.prompt_encoder.tokens
+    plain = tokens.as_text
+    assert oracle.render(request) == first
+    assert oracle.prompt_encoder.tokens is tokens and tokens.as_text is plain

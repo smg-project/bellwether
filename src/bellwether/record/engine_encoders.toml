@@ -5,18 +5,21 @@
 # checks the sha256 of its bytes and stages it into the run image, where `record.vendor.prompt_encoder` loads it in
 # place of the checkpoint's module (docs/benchmark-sets.md, "Running vendor code"). Each sha256 was checked against
 # GitHub's blob id when the file was read. Re-read at each new engine pin; the diff of this file is the review.
+# Moving the pin leaves the groups recorded under the old one as they are: nothing compares a line's
+# `encoder_source` with this file and `sets.toml` holds content hashes only, so their lines pass every check until
+# the groups (`encoder = ` in their manifests) are recorded again.
 
 schema_version = 1
 
 [vllm]
 repo = "vllm-project/vllm"
-ref = "v0.31.0"
-commit = "db9527a46873454610df6dbedf79a36d6bf1a7f6"
+ref = "v0.35.0"
+commit = "4cc0dd4cb95e7cbe783e2532778520cfda95b914"
 
 # One table per tokenizer mode: the engine's copy at the commit (its path there, the sha256 of its bytes).
 [encoders.deepseek_v32]
 path = "vllm/tokenizers/deepseek_v32_encoding.py"
-sha256 = "1bade67606d54952ae652a4f71f44065041ef0842ad1b5420ed82f8159502bc8"
+sha256 = "b5b30933c6336f6f7049fc5b18813233a94fe917a776b148b7b719baec330578"
 
 [encoders.deepseek_v4]
 path = "vllm/tokenizers/deepseek_v4_encoding.py"
@@ -24,4 +27,4 @@ sha256 = "aa407637bd2e58f20a16f781ea0bc519d06f74bed49deadaecb5aa5756d7230e"
 
 [encoders.deepseek_v41]
 path = "vllm/tokenizers/deepseek_v41_encoding.py"
-sha256 = "477f22ac250b43c12bd19bb3c93f934d6637b06410b8cb7ccba0862d1049dee8"
+sha256 = "5f4aaa378ccdc4393c6cdfe16da20030707227aa030337b01ca17c2cc916137f"
