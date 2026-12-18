@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 from bellwether import __version__
-from bellwether.inputs import oracle_inputs
+from bellwether.inputs import checkpoint_dir, mistral_common_checkpoint, oracle_inputs
 from bellwether.manifest import Manifest, find_manifest, load_manifest
 from bellwether.storage import COMPRESSED_SUFFIX, plain_text, stem
 
@@ -29,6 +29,9 @@ from . import vendor
 from .chunks import chunk_plans
 from .corpus import Case, load_corpus
 from .fixtures import read_previous, write_fixture_file
+from .mistral import PARSE_SOURCE as MISTRAL_PARSE_SOURCE
+from .mistral import SOURCE as MISTRAL_SOURCE
+from .mistral import MistralCommonOracle, MistralRoundtripOracle, MistralTokensOracle
 from .reference import SOURCE as RENDER_SOURCE
 from .reference import HfTemplateOracle
 from .roundtrip import SOURCE as PARSE_SOURCE
@@ -75,14 +78,24 @@ def run(args: argparse.Namespace) -> int:
     if wanted:
         sets = {name: cases for name, cases in sets.items() if name in wanted}
     vendor_code = args.oracle == "vendor"
+    mistral_tekken = not vendor_code and mistral_common_checkpoint(checkpoint_dir(manifest.model, manifest.revision))
     try:
-        oracle = (
-            TokensOracle(manifest.model, manifest.revision)
-            if tokens
-            else HfTemplateOracle(manifest.model, manifest.revision, vendor_code)
-            if args.kind == "render"
-            else RoundtripOracle(manifest.model, manifest.revision, vendor_code)
-        )
+        if mistral_tekken:
+            oracle = (
+                MistralTokensOracle(manifest.model, manifest.revision)
+                if tokens
+                else MistralCommonOracle(manifest.model, manifest.revision)
+                if args.kind == "render"
+                else MistralRoundtripOracle(manifest.model, manifest.revision)
+            )
+        else:
+            oracle = (
+                TokensOracle(manifest.model, manifest.revision)
+                if tokens
+                else HfTemplateOracle(manifest.model, manifest.revision, vendor_code)
+                if args.kind == "render"
+                else RoundtripOracle(manifest.model, manifest.revision, vendor_code)
+            )
     except vendor.OutsideTheSandbox as err:
         print(f"bellwether record: {err}", file=sys.stderr)
         return 1
@@ -115,7 +128,7 @@ def run(args: argparse.Namespace) -> int:
                 continue
             without_unicode_normalization += ids_without_unicode_normalization
             line = {"id": case_id, "kind": args.kind, "model": manifest.model, **line}
-            if isinstance(oracle, RoundtripOracle):
+            if isinstance(oracle, (RoundtripOracle, MistralRoundtripOracle)):
                 stop_ids.append(line["reference"]["end_of_turn"]["stop_id"])
             old = previous.witnessed.get(case_id)
             if old is not None:
@@ -128,7 +141,7 @@ def run(args: argparse.Namespace) -> int:
         removed = len(previous.ids - set(lines))
         if lines:
             write_fixture_file(out, lines)
-            generate = oracle.generate_stop() if isinstance(oracle, RoundtripOracle) else {}
+            generate = oracle.generate_stop() if isinstance(oracle, (RoundtripOracle, MistralRoundtripOracle)) else {}
             tables[set_name] = set_tables.entry(form, plain_text(out), len(lines), rejected, **generate)
         else:
             out.unlink(missing_ok=True)
@@ -157,7 +170,11 @@ def run(args: argparse.Namespace) -> int:
                 tables[name] = None
                 print(f"{stale}: removed, the corpus has no set of that name")
     set_tables.update(args.fixtures / manifest.slug / set_tables.FILE, args.kind, tables)
-    differ = oracle.stop_sets_differ(manifest.model, stop_ids) if isinstance(oracle, RoundtripOracle) else None
+    differ = (
+        oracle.stop_sets_differ(manifest.model, stop_ids)
+        if isinstance(oracle, (RoundtripOracle, MistralRoundtripOracle))
+        else None
+    )
     if differ is not None:
         print(differ, file=sys.stderr)
     for case_id, reason in not_recorded:
@@ -200,7 +217,15 @@ def _short(digest: str | None) -> str:
 
 
 def _record(
-    kind: str, oracle: HfTemplateOracle | RoundtripOracle | TokensOracle, case: Case, provenance: dict
+    kind: str,
+    oracle: HfTemplateOracle
+    | RoundtripOracle
+    | TokensOracle
+    | MistralCommonOracle
+    | MistralRoundtripOracle
+    | MistralTokensOracle,
+    case: Case,
+    provenance: dict,
 ) -> tuple[dict, bool]:
     """The fields of one fixture line below id, kind and model, for the case's kind.
 
@@ -209,14 +234,16 @@ def _record(
     tokenizer gives the case's text.
     """
     if kind == "tokenize":
-        assert isinstance(oracle, TokensOracle)
+        assert isinstance(oracle, (TokensOracle, MistralTokensOracle))
         tokenized = oracle.tokenize(case.request)
-        reference = {"source": TOKENS_SOURCE, "ids": tokenized.ids, "pieces": tokenized.pieces}
+        source = MISTRAL_SOURCE if isinstance(oracle, MistralTokensOracle) else TOKENS_SOURCE
+        reference = {"source": source, "ids": tokenized.ids, "pieces": tokenized.pieces}
         return {"request": case.request, "reference": {**reference, "provenance": provenance}}, False
     if kind == "detokenize":
-        assert isinstance(oracle, TokensOracle)
+        assert isinstance(oracle, (TokensOracle, MistralTokensOracle))
         decoded = oracle.detokenize(case.request)
-        reference = {"source": TOKENS_SOURCE, "text": decoded.text, "pieces": decoded.pieces}
+        source = MISTRAL_SOURCE if isinstance(oracle, MistralTokensOracle) else TOKENS_SOURCE
+        reference = {"source": source, "text": decoded.text, "pieces": decoded.pieces}
         line = {
             "request": case.request,
             "output_ids": decoded.ids,
@@ -224,12 +251,19 @@ def _record(
         }
         return line, False
     if kind == "render":
-        assert isinstance(oracle, HfTemplateOracle)
+        assert isinstance(oracle, (HfTemplateOracle, MistralCommonOracle))
         rendered = oracle.render(case.request)
+        source = (
+            MISTRAL_SOURCE
+            if isinstance(oracle, MistralCommonOracle)
+            else vendor.SOURCE
+            if oracle.vendor_code
+            else RENDER_SOURCE
+        )
         line = {
             "request": case.request,
             "reference": {
-                "source": vendor.SOURCE if oracle.vendor_code else RENDER_SOURCE,
+                "source": source,
                 "input_ids": rendered.input_ids,
                 "text": rendered.text,
                 # The template's source, the content format and the developer role's form are resolved per
@@ -243,10 +277,17 @@ def _record(
             },
         }
         return line, False
-    assert isinstance(oracle, RoundtripOracle)
+    assert isinstance(oracle, (RoundtripOracle, MistralRoundtripOracle))
     if case.message is None:
         raise ValueError("a parse case needs `message`, the assistant message the output must parse to")
     output = oracle.render_output(case.request, case.message)
+    parse_source = (
+        MISTRAL_PARSE_SOURCE
+        if isinstance(oracle, MistralRoundtripOracle)
+        else f"{PARSE_SOURCE}:{vendor.SOURCE}"
+        if oracle.renderer.vendor_code
+        else PARSE_SOURCE
+    )
     line = {
         "request": case.request,
         "tools": list(case.request.get("tools") or []),
@@ -255,7 +296,7 @@ def _record(
         "malformed": False,
         "chunk_plans": chunk_plans(len(output.output_ids)),
         "reference": {
-            "source": f"{PARSE_SOURCE}:{vendor.SOURCE}" if oracle.renderer.vendor_code else PARSE_SOURCE,
+            "source": parse_source,
             "message": {
                 "role": "assistant",
                 **calls_with_ids(with_arguments_as_parsers_return_them(case.message), output.tool_call_ids),
