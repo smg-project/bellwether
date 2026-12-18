@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 from bellwether import __version__
-from bellwether.inputs import checkpoint_dir, mistral_common_checkpoint, oracle_inputs
+from bellwether.inputs import checkpoint_dir, oracle_inputs, tekken_checkpoint
 from bellwether.manifest import Manifest, find_manifest, load_manifest
 from bellwether.storage import COMPRESSED_SUFFIX, plain_text, stem
 
@@ -78,9 +78,9 @@ def run(args: argparse.Namespace) -> int:
     if wanted:
         sets = {name: cases for name, cases in sets.items() if name in wanted}
     vendor_code = args.oracle == "vendor"
-    mistral_tekken = not vendor_code and mistral_common_checkpoint(checkpoint_dir(manifest.model, manifest.revision))
+    tekken = not vendor_code and tekken_checkpoint(checkpoint_dir(manifest.model, manifest.revision))
     try:
-        if mistral_tekken:
+        if tekken:
             oracle = (
                 MistralTokensOracle(manifest.model, manifest.revision)
                 if tokens

@@ -14,7 +14,7 @@ Reads the list of checkpoints committed beside the manifests, `fixtures/models.t
 one `model<TAB>revision<TAB>downloads<TAB>day<TAB>tier` row per checkpoint, with the Hub's downloads over the last 30
 days and the day they were read. It computes each one's oracle inputs (the tokenizer files, the chat templates, and the
 few fields of `config.json`, `generation_config.json`, `chat_template.json` and `processor_config.json` that the oracles
-read — or, for a Mistral-native checkpoint that ships `tekken.json` and no chat template, `tekken.json` and the
+read — or, for a tekken checkpoint (one that ships `tekken.json` and no chat template), `tekken.json` and the
 vocab/vision fields of `params.json`) at the pinned revision from the Hugging Face cache, groups the checkpoints whose
 inputs are equal, and writes every checkpoint's `fixtures/<slug>/manifest.toml`. A group is recorded once, under its primary's slug: the recorded one
 if there is one, else its most-downloaded member's. The others' manifests name the group and hold no fixtures. A
@@ -106,7 +106,7 @@ uv run bellwether record --model mistralai/Mistral-Large-4-1T-A52B --kind detoke
 
 Both kinds read the tokenizer the render oracle encodes a prompt with: the checkpoint's `tokenizer.json` through
 `tokenizers` where the render oracle reads it, else the transformers class it loads (`src/bellwether/record/tokens.py`),
-or `mistral_common`'s `Tekkenizer` for a Mistral-native tekken checkpoint (`src/bellwether/record/mistral.py`, where
+or `mistral_common`'s `Tekkenizer` for a tekken checkpoint (`src/bellwether/record/mistral.py`, where
 render, tokenize, streaming detokenize and the parse round trip with stop ids from `tekken.json` all run under
 `--oracle reference`).
 A case's request gives a `text` and its flags. A tokenize line records the ids of the text, with the tokenizer's special

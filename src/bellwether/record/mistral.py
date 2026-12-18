@@ -1,6 +1,6 @@
-"""The mistral_common reference oracle for Mistral-native tekken checkpoints.
+"""The mistral_common reference oracle for tekken checkpoints.
 
-Checkpoints that ship ``tekken.json`` and no chat template (NemoChonk Flash/Nano and other Mistral-native layouts)
+Tekken checkpoints, which ship ``tekken.json`` and no chat template (NemoChonk Flash and Nano among them),
 render through ``mistral_common``'s ``MistralTokenizer`` rather than a Jinja template. This module provides all four
 recording kinds for such checkpoints under ``--oracle reference``:
 

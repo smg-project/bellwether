@@ -284,8 +284,8 @@ def test_offline_a_file_the_commit_does_not_list_is_one_the_checkpoint_does_not_
     assert oracle_inputs("acme/tiny-chat", OLD) == oracle_inputs(str(tiny_model), "local")
 
 
-def test_mistral_tekken_checkpoint_hashes_tekken_json_and_narrowed_params_json(tmp_path):
-    """A Mistral-native checkpoint that ships tekken.json and params.json without a chat template hashes tekken.json
+def test_a_tekken_checkpoint_hashes_tekken_json_and_narrowed_params_json(tmp_path):
+    """A tekken checkpoint that ships params.json beside tekken.json hashes tekken.json
     whole and params.json over its vocab and vision fields so model-size siblings share one group."""
     flash = tmp_path / "flash"
     nano = tmp_path / "nano"

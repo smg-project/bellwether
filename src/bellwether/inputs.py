@@ -30,7 +30,7 @@ recorded once (docs/benchmark-sets.md, "Which models"). The inputs are:
   template beside the module (DeepSeek-V4.1-Flash) or a template and no module at all (DeepSeek-V3.2-Exp);
   ``encoder_mode`` names the mode, and the vendor-code oracle and ``sandbox-record`` read it.
 
-- for a checkpoint that ships ``tekken.json`` and no chat template (Mistral-native checkpoints rendered through
+- for a tekken checkpoint (one that ships ``tekken.json`` and no chat template, rendered through
   ``mistral_common``): ``tekken.json`` whole, and ``params.json`` narrowed to the fields relevant to tokenization and
   multimodal input geometry (``vocab_size``, ``vision_encoder``, ``multimodal``) so checkpoints that share a tokenizer
   and vision encoder form one group. A checkpoint that ships a chat template beside ``tekken.json`` keeps its chat
@@ -119,14 +119,14 @@ def oracle_inputs(model: str, revision: str) -> dict[str, str]:
     encoder = vendor_encoder(directory)
     if encoder is not None:
         names.append(encoder)
-    if mistral_common_checkpoint(directory):
+    if tekken_checkpoint(directory):
         names += [name for name in MISTRAL_FILES if (directory / name).is_file() and name not in names]
     stop_ids_from_config = "generation_config.json" not in names
     return {name: _sha256(directory / name, stop_ids_from_config) for name in sorted(names)}
 
 
-def mistral_common_checkpoint(directory: Path) -> bool:
-    """Whether the checkpoint renders through ``mistral_common``: it ships ``tekken.json`` and no chat template."""
+def tekken_checkpoint(directory: Path) -> bool:
+    """Whether the checkpoint is a tekken checkpoint: it ships ``tekken.json`` and no chat template."""
     return (directory / "tekken.json").is_file() and not ships_a_template(directory)
 
 
@@ -223,7 +223,8 @@ def checkpoint_dir(model: str, revision: str) -> Path:
             found = snapshot_download(model, revision=revision, allow_patterns=patterns, local_files_only=offline)
         elif not ships_a_template(Path(found)) or encoder_architecture(Path(found)):
             # A checkpoint without a template, or of an architecture the engine renders with an encoder, may ship a
-            # prompt encoder or Mistral-native tekken/params files: fetch them when present, and nothing else.
+            # prompt encoder, or be a tekken checkpoint with tekken.json and params.json: fetch them when present, and
+            # nothing else.
             patterns = [*PATTERNS, ENCODER_PATTERN, *MISTRAL_FILES]
             found = snapshot_download(model, revision=revision, allow_patterns=patterns, local_files_only=offline)
         if offline:
