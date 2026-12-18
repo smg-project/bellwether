@@ -80,6 +80,7 @@ catches up.
 | primary | the member a checkpoint group is recorded by, under its own slug, once for all its members |
 | chunk plan | how an output token stream is cut into engine chunks for a streaming replay |
 | capture | the mock engine's record of each request the gateway sends it, one JSON line per request |
+| tekken checkpoint | a checkpoint that ships `tekken.json` and no chat template; `mistral_common` is its reference |
 | known difference | a case where the gateway is known to differ from the reference, listed for `verify --known` with the outcome it gives on it, the reason and the issue |
 
 ## Status

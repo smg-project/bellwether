@@ -14,8 +14,9 @@ Reads the list of checkpoints committed beside the manifests, `fixtures/models.t
 one `model<TAB>revision<TAB>downloads<TAB>day<TAB>tier` row per checkpoint, with the Hub's downloads over the last 30
 days and the day they were read. It computes each one's oracle inputs (the tokenizer files, the chat templates, and the
 few fields of `config.json`, `generation_config.json`, `chat_template.json` and `processor_config.json` that the oracles
-read) at the pinned revision from the Hugging Face cache, groups the checkpoints whose inputs are equal, and writes
-every checkpoint's `fixtures/<slug>/manifest.toml`. A group is recorded once, under its primary's slug: the recorded one
+read — or, for a tekken checkpoint (one that ships `tekken.json` and no chat template), `tekken.json` and the
+vocab/vision fields of `params.json`) at the pinned revision from the Hugging Face cache, groups the checkpoints whose
+inputs are equal, and writes every checkpoint's `fixtures/<slug>/manifest.toml`. A group is recorded once, under its primary's slug: the recorded one
 if there is one, else its most-downloaded member's. The others' manifests name the group and hold no fixtures. A
 checkpoint of an architecture the engine's server renders with its copy of a prompt encoder gets
 `encoder = "<the engine's tokenizer mode>"`, which sends its group to the sandbox workflow. It prints each group with its
@@ -49,7 +50,11 @@ template when the checkpoint ships one, as the engine's server does, which build
 needs the processor's backends installed beside the recorder, as the engine's image ships them, torch,
 torchvision and pillow, and what a processor imports itself (SmolVLM's `num2words`); a build that
 fails for one of them is the environment's failure, not the checkpoint's, and the run stops naming the
-package to install. Engine witnesses (`--oracle vllm|sglang`) run on Linux
+package to install. Render rows record the text/template stage — one image placeholder per image, never
+the expanded patch grid — while image expansion belongs to multimodal processor parity: for
+`mistral_common` checkpoints (`src/bellwether/record/mistral.py`), each expanded image run
+(`[IMG]` followed by `[IMG]`/`[IMG_BREAK]` tokens up to `[IMG_END]`, matched by `tekken.json` token
+ids) is collapsed back to a single `[IMG]` in both `input_ids` and `text`. Engine witnesses (`--oracle vllm|sglang`) run on Linux
 inside the engine's image and are the second half of M2.
 
 ## Recording parse fixtures (the round trip)
@@ -100,7 +105,10 @@ uv run bellwether record --model mistralai/Mistral-Large-4-1T-A52B --kind detoke
 ```
 
 Both kinds read the tokenizer the render oracle encodes a prompt with: the checkpoint's `tokenizer.json` through
-`tokenizers` where the render oracle reads it, else the transformers class it loads (`src/bellwether/record/tokens.py`).
+`tokenizers` where the render oracle reads it, else the transformers class it loads (`src/bellwether/record/tokens.py`),
+or `mistral_common`'s `Tekkenizer` for a tekken checkpoint (`src/bellwether/record/mistral.py`, where
+render, tokenize, streaming detokenize and the parse round trip with stop ids from `tekken.json` all run under
+`--oracle reference`).
 A case's request gives a `text` and its flags. A tokenize line records the ids of the text, with the tokenizer's special
 tokens added or not (`add_special_tokens`, true when left out), and the vocabulary piece of each id. A detokenize line
 records those ids as `output_ids`, the text of a whole decode and the text each id adds under an incremental decode

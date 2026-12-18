@@ -282,3 +282,39 @@ def test_offline_a_snapshot_that_lacks_a_file_the_commit_lists_is_refused(offlin
 def test_offline_a_file_the_commit_does_not_list_is_one_the_checkpoint_does_not_ship(offline_hub, tiny_model):
     cached(offline_hub, tiny_model, OLD, listed=["tokenizer.json", "tokenizer_config.json", "model.safetensors"])
     assert oracle_inputs("acme/tiny-chat", OLD) == oracle_inputs(str(tiny_model), "local")
+
+
+def test_a_tekken_checkpoint_hashes_tekken_json_and_narrowed_params_json(tmp_path):
+    """A tekken checkpoint that ships params.json beside tekken.json hashes tekken.json
+    whole and params.json over its vocab and vision fields so model-size siblings share one group."""
+    flash = tmp_path / "flash"
+    nano = tmp_path / "nano"
+    vision = {"image_token_id": 10, "patch_size": 14, "spatial_merge_size": 2, "max_image_size": 1540}
+    tekken = json.dumps({"config": {"version": "v15"}, "vocab": [], "special_tokens": []}).encode()
+    for directory, dim, layers in ((flash, 5632, 92), (nano, 3072, 72)):
+        directory.mkdir()
+        (directory / "tekken.json").write_bytes(tekken)
+        (directory / "params.json").write_text(
+            json.dumps({"dim": dim, "n_layers": layers, "vocab_size": 262144, "vision_encoder": vision})
+        )
+    flash_inputs = oracle_inputs(str(flash), "local")
+    nano_inputs = oracle_inputs(str(nano), "local")
+    assert list(flash_inputs) == ["params.json", "tekken.json"]
+    assert flash_inputs == nano_inputs
+    assert flash_inputs["tekken.json"] == sha256(tekken)
+    expected_params = json.dumps({"multimodal": None, "vision_encoder": vision, "vocab_size": 262144}, sort_keys=True)
+    assert flash_inputs["params.json"] == sha256(expected_params.encode())
+    # Changing a narrowed field splits the group.
+    (nano / "params.json").write_text(
+        json.dumps({"dim": 3072, "n_layers": 72, "vocab_size": 131072, "vision_encoder": vision})
+    )
+    assert oracle_inputs(str(nano), "local")["params.json"] != flash_inputs["params.json"]
+
+
+def test_checkpoint_with_chat_template_ignores_sidecar_tekken_and_params_json(checkpoint):
+    """Existing Mistral checkpoints ship a chat template alongside tekken.json and params.json; their reference oracle
+    is the chat template, so tekken.json and params.json stay out of their inputs."""
+    before = oracle_inputs(str(checkpoint), "local")
+    (checkpoint / "tekken.json").write_text("{}")
+    (checkpoint / "params.json").write_text(json.dumps({"vocab_size": 262144}))
+    assert oracle_inputs(str(checkpoint), "local") == before

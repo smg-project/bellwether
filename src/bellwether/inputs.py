@@ -30,6 +30,12 @@ recorded once (docs/benchmark-sets.md, "Which models"). The inputs are:
   template beside the module (DeepSeek-V4.1-Flash) or a template and no module at all (DeepSeek-V3.2-Exp);
   ``encoder_mode`` names the mode, and the vendor-code oracle and ``sandbox-record`` read it.
 
+- for a tekken checkpoint (one that ships ``tekken.json`` and no chat template, rendered through
+  ``mistral_common``): ``tekken.json`` whole, and ``params.json`` narrowed to the fields relevant to tokenization and
+  multimodal input geometry (``vocab_size``, ``vision_encoder``, ``multimodal``) so checkpoints that share a tokenizer
+  and vision encoder form one group. A checkpoint that ships a chat template beside ``tekken.json`` keeps its chat
+  template as its reference and leaves ``tekken.json`` and ``params.json`` out of its inputs.
+
 A whole file is hashed as its bytes. A narrowed file is hashed over the canonical JSON of only its fields,
 ``json.dumps(..., sort_keys=True)`` with a field the file lacks written as null, so anyone can recompute it; for a
 checkpoint without ``generation_config.json``, ``config.json``'s fields are joined by the three token ids
@@ -63,13 +69,15 @@ TOKENIZER_FILES = (
 TEMPLATE_FILES = ("chat_template.jinja", "chat_template.json")
 NAMED_TEMPLATES = "additional_chat_templates"  # transformers' CHAT_TEMPLATE_DIR
 STOP_IDS = ("bos_token_id", "eos_token_id", "pad_token_id")
+MISTRAL_FILES = ("tekken.json", "params.json")
 NARROWED = {
     "chat_template.json": ("chat_template",),
     "processor_config.json": ("chat_template", "processor_class", "auto_map"),
     "generation_config.json": STOP_IDS,
     "config.json": ("model_type", "tokenizer_class"),
+    "params.json": ("vocab_size", "vision_encoder", "multimodal"),
 }
-FILES = tuple(dict.fromkeys((*TOKENIZER_FILES, *TEMPLATE_FILES, *NARROWED)))
+FILES = tuple(dict.fromkeys((*TOKENIZER_FILES, *TEMPLATE_FILES, *(k for k in NARROWED if k not in MISTRAL_FILES))))
 PATTERNS = (*FILES, f"{NAMED_TEMPLATES}/*.jinja")
 # The files at the root of a checkpoint whose tokenizer class is the vendor's code that are inputs as well: its Python
 # modules, which the class may import, and the vocabulary formats such classes read.
@@ -111,8 +119,15 @@ def oracle_inputs(model: str, revision: str) -> dict[str, str]:
     encoder = vendor_encoder(directory)
     if encoder is not None:
         names.append(encoder)
+    if tekken_checkpoint(directory):
+        names += [name for name in MISTRAL_FILES if (directory / name).is_file() and name not in names]
     stop_ids_from_config = "generation_config.json" not in names
     return {name: _sha256(directory / name, stop_ids_from_config) for name in sorted(names)}
+
+
+def tekken_checkpoint(directory: Path) -> bool:
+    """Whether the checkpoint is a tekken checkpoint: it ships ``tekken.json`` and no chat template."""
+    return (directory / "tekken.json").is_file() and not ships_a_template(directory)
 
 
 def vendor_tokenizer(directory: Path) -> bool:
@@ -208,8 +223,9 @@ def checkpoint_dir(model: str, revision: str) -> Path:
             found = snapshot_download(model, revision=revision, allow_patterns=patterns, local_files_only=offline)
         elif not ships_a_template(Path(found)) or encoder_architecture(Path(found)):
             # A checkpoint without a template, or of an architecture the engine renders with an encoder, may ship a
-            # prompt encoder: its module is fetched when there is one, and nothing else of its directory.
-            patterns = [*PATTERNS, ENCODER_PATTERN]
+            # prompt encoder, or be a tekken checkpoint with tekken.json and params.json: fetch them when present, and
+            # nothing else.
+            patterns = [*PATTERNS, ENCODER_PATTERN, *MISTRAL_FILES]
             found = snapshot_download(model, revision=revision, allow_patterns=patterns, local_files_only=offline)
         if offline:
             get_cached_repo_tree(model, revision=revision)
